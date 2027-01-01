@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neverending Doodle — QA Lab</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#101521;color:#f5eee1}
+body{max-width:850px;margin:auto;padding:20px}h1{font-size:clamp(23px,5vw,36px);font-weight:500;letter-spacing:-.03em}
+p{color:#c3c4cf}a{color:#e5c998}button,select{font:inherit;background:#253044;color:#f5eee1;border:1px solid #71809a;border-radius:8px;padding:8px 12px}
+button{color:#101521;background:#e5c998;border:none;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
+.result{border-bottom:1px solid #394251;padding:12px 0}.result strong{margin-right:8px}.PASS{color:#a4d6c3}.FAIL,.ERROR{color:#f0a6b5}
+details{margin-top:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#c3c4cf}#summary{font-size:20px;font-weight:600}
+</style>
+</head>
+<body>
+<a href="../">← Neverending Doodle</a>
+<h1>QA Lab</h1>
+<p>Повторяеми тестове на изчезването, плътността, рисуването и Undo. Изпълняват оригиналния JavaScript със симулирани събития и измерват нарисуваните линии. Не заместват проверка с истински пръст или Apple Pencil.</p>
+<div class="controls"><label>Версия <select id="version"><option value="adaptive23.html">2.3 — базова версия</option></select></label><button id="run">Изпълни тестовете</button></div>
+<p id="summary" role="status" aria-live="polite"></p><div id="results"></div>
+<script type="module">
+import {runSuite} from './suite.mjs';
+const button=document.querySelector('#run'),summary=document.querySelector('#summary'),target=document.querySelector('#results');
+button.onclick=async()=>{
+  button.disabled=true;target.replaceChildren();summary.textContent='Изпълнявам…';
+  let pass=0,total=0;
+  try{
+    const version=document.querySelector('#version').value;
+    const response=await fetch('../'+version,{cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const html=await response.text();
+    for(const [name,options] of [['Хоризонтален таблет',{width:1024,height:768,footer:88}],['Вертикален таблет',{width:768,height:1024,footer:104}]]){
+      const heading=document.createElement('h2');heading.textContent=name;target.append(heading);
+      const results=runSuite(html,options);
+      for(const r of results){
+        total++;if(r.status==='PASS')pass++;
+        const row=document.createElement('div');row.className='result';
+        const badge=document.createElement('strong');badge.className=r.status;badge.textContent=r.status;
+        const desc=document.createElement('span');desc.textContent=r.id+' · '+r.title;
+        const details=document.createElement('details'),label=document.createElement('summary'),data=document.createElement('pre');
+        label.textContent='Измервания';data.textContent=JSON.stringify(r.evidence,null,2);details.append(label,data);
+        row.append(badge,desc,details);target.append(row);
+      }
+    }
+    summary.textContent=pass+' от '+total+' преминали · '+(total-pass)+' неуспешни';
+  }catch(e){summary.textContent='Тестовете не стартираха: '+e.message;}finally{button.disabled=false;}
+};
+</script>
+</body></html>
