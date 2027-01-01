@@ -1,0 +1,34 @@
+
+tablet landscape — adaptive32.html
+PASS  D01 Ink, color and continuous stroke {"paths":1,"points":4,"color":"#f0a6b5","alpha":1}
+PASS  D02 Sparse drawing does not fade at low density {"alpha":1}
+PASS  D03 Density has a meaningful effect on dense drawing {"strokes":35,"high":{"visible":32,"mean":0.91},"low":{"visible":7,"mean":0.2}}
+PASS  D04 Reversibility and per-stroke monotonicity at fixed drawing {"visible":[35,29,15,7,4,7,15,29,35],"mean":[1,0.81,0.4,0.2,0.1,0.2,0.4,0.81,1],"violations":0,"repeatViolations":0,"restored":35,"strokes":35}
+PASS  D05 Oldest strokes fade first; newest drawing remains {"oldest":0,"newest":1,"visible":7}
+PASS  D06 Thin diagonal must not erase the entire existing drawing {"before":23,"after":20,"diagonal":1}
+PASS  D07 Density changes during an active stroke; final state matches same completed strokes {"active":[1,1,1],"released":1,"maxDiff":0,"visible":8,"referenceVisible":8}
+PASS  D08 Undo removes only the newest stroke even after fading; restore recovers the rest {"restored":34,"expected":34,"undoneAlpha":0}
+PASS  D09 Idle density mode is stable after animation settles {"maxDiff":0}
+PASS  D10 Drawing stops before toolbar (pointer crosses lower boundary) {"canvasBottom":680,"maxY":670}
+PASS  D11 Clear removes both visible and faded history {"paths":0}
+PASS  D12 Fade is gradual and does not oscillate once settled {"early":0.91,"middle":0.54,"final":0.1,"late":0.1}
+PASS  D13 Distinct strokes must not all fade together at low density {"fullyVisible":3,"hidden":31,"partial":1}
+PASS  D14 Moving density during a long thin stroke does not wipe previous drawing {"before":23,"active":20,"released":20,"activeInk":1}
+14/14 pass
+
+tablet portrait — adaptive32.html
+PASS  D01 Ink, color and continuous stroke {"paths":1,"points":4,"color":"#f0a6b5","alpha":1}
+PASS  D02 Sparse drawing does not fade at low density {"alpha":1}
+PASS  D03 Density has a meaningful effect on dense drawing {"strokes":35,"high":{"visible":34,"mean":0.95},"low":{"visible":8,"mean":0.21}}
+PASS  D04 Reversibility and per-stroke monotonicity at fixed drawing {"visible":[35,30,15,8,4,8,15,30,35],"mean":[1,0.84,0.42,0.21,0.1,0.21,0.42,0.84,1],"violations":0,"repeatViolations":0,"restored":35,"strokes":35}
+PASS  D05 Oldest strokes fade first; newest drawing remains {"oldest":0,"newest":1,"visible":8}
+PASS  D06 Thin diagonal must not erase the entire existing drawing {"before":22,"after":20,"diagonal":1}
+PASS  D07 Density changes during an active stroke; final state matches same completed strokes {"active":[1,1,1],"released":1,"maxDiff":0,"visible":8,"referenceVisible":8}
+PASS  D08 Undo removes only the newest stroke even after fading; restore recovers the rest {"restored":34,"expected":34,"undoneAlpha":0}
+PASS  D09 Idle density mode is stable after animation settles {"maxDiff":0}
+PASS  D10 Drawing stops before toolbar (pointer crosses lower boundary) {"canvasBottom":920,"maxY":910}
+PASS  D11 Clear removes both visible and faded history {"paths":0}
+PASS  D12 Fade is gradual and does not oscillate once settled {"early":0.91,"middle":0.55,"final":0.1,"late":0.1}
+PASS  D13 Distinct strokes must not all fade together at low density {"fullyVisible":3,"hidden":31,"partial":1}
+PASS  D14 Moving density during a long thin stroke does not wipe previous drawing {"before":22,"active":20,"released":20,"activeInk":1}
+14/14 pass
