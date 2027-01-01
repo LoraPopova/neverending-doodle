@@ -13,6 +13,9 @@ node qa/spatial30.mjs adaptive30.html
 node qa/run.mjs adaptive31.html
 node qa/spatial30.mjs adaptive31.html
 node qa/territory31.mjs adaptive31.html
+node qa/run.mjs adaptive32.html
+node qa/spatial30.mjs adaptive32.html
+node qa/territory31.mjs adaptive32.html
 ```
 
 A future version with the same inline-script/DOM/Canvas interface can be supplied as the argument.
@@ -108,6 +111,43 @@ or stroke order. No user screenshot is included in the repository.
 
 Total: 50/50 simulated checks. Actual Safari/iPad and user preference calibration
 remain necessary. Local focus and grouping are deliberately still out of scope.
+
+## Spatial Memory 3.2 — Uniform Ink
+
+A real iPad screenshot of a fading spiral showed interior opacity around 0.615
+and round spots around 0.85, consistent with two passes of source-over coverage
+(1 - (1 - 0.615)^2 ≈ 0.852). The screenshot alone does not establish a WebKit bug.
+
+3.2 does not change the density allocator or brush footprint. Transparent strokes
+are rasterized at full opacity on a tightly cropped temporary canvas and composited
+once at the requested opacity. Separate strokes still overlap normally. Completed
+layers are cached within a 24 MiB estimated RGBA budget (6 MiB max per entry),
+with a reusable scratch layer for active or uncached strokes. Hidden, undone,
+cleared and resized layers are released. Actual browser GPU allocations may differ.
+
+- 50/50 earlier simulated input checks pass again: [core](baseline-3.2.txt),
+  [spatial](spatial-3.2.txt), [territory](territory-3.2.txt).
+- Real-pixel suite using @napi-rs/canvas (Skia, not Safari): 3.1 7/7 native,
+  2/7 with deliberate duplicated joins; 3.2 7/7 native and 7/7 injected.
+- At target opacity 0.62, the deliberate duplicate spots in 3.1 reach 0.855;
+  3.2 remains at 0.62 across the entire sampled centerline. This demonstrates
+  robustness against that failure mechanism; it is not a reproduction of
+  Safari's actual implementation.
+- Pixel checks include thin and thick live ink, self-crossings, separate
+  strokes, bounds/edge geometry, dots, Undo and clearing, and active-to-cached
+  transition. [3.1 results](render-3.1.txt) · [3.2 results](render-3.2.txt).
+
+Total: 50 simulated + 14 real-Canvas2D checks = 64/64 passing for 3.2.
+Native browser rasterization can be checked directly via [Pixel QA](render.html)
+on iPad. It runs the original code with real browser canvases but simulated
+input and time. Physical Apple Pencil and Safari performance are still unverified.
+
+Optional Node real-pixel suite (requires @napi-rs/canvas):
+```sh
+npm install @napi-rs/canvas
+node qa/render32-node.mjs adaptive31.html  # expected failures with injected overdraw
+node qa/render32-node.mjs adaptive32.html
+```
 
 ## Stage 1 engine contract
 
