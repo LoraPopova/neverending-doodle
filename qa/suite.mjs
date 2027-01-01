@@ -50,6 +50,11 @@ export function createHarness(html, { width = 1024, height = 768, footer = 88, c
       beginPath(){path=[];native?.beginPath()},
       moveTo(x,y){path.push([x,y]);native?.moveTo(x,y)},
       lineTo(x,y){path.push([x,y]);native?.lineTo(x,y)},
+      arc(...args){native?.arc(...args)},
+      fill(){native?.fill()},
+      setLineDash(dash){native?.setLineDash(dash)},
+      createRadialGradient(...args){return native?.createRadialGradient(...args)??{addColorStop(){}}},
+
       stroke(){
         if(path.length)paths.push({points:path.slice(),alpha:this.globalAlpha,color:this.strokeStyle,width:this.lineWidth});
         if(native){
@@ -72,7 +77,7 @@ export function createHarness(html, { width = 1024, height = 768, footer = 88, c
         if(native)native.drawImage(source.surface,...args);
       }
     };
-    for(const [key,value] of Object.entries({globalAlpha:1,strokeStyle:'#000',lineWidth:1,lineCap:'butt',lineJoin:'miter'})){
+    for(const [key,value] of Object.entries({globalAlpha:1,strokeStyle:'#000',lineWidth:1,lineCap:'butt',lineJoin:'miter',fillStyle:'#000',globalCompositeOperation:'source-over'})){
       if(native)Object.defineProperty(ctx,key,{get:()=>native[key],set:v=>{native[key]=v}});
       else ctx[key]=value;
     }
