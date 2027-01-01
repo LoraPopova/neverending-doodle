@@ -1,0 +1,126 @@
+=== baseline ===
+
+tablet landscape — adaptive41.html
+PASS  D01 Ink, color and continuous stroke {"paths":1,"points":4,"color":"#f0a6b5","alpha":1}
+PASS  D02 Sparse drawing does not fade at low density {"alpha":1}
+PASS  D03 Density has a meaningful effect on dense drawing {"strokes":35,"high":{"visible":32,"mean":0.91},"low":{"visible":7,"mean":0.2}}
+PASS  D04 Reversibility and per-stroke monotonicity at fixed drawing {"visible":[35,29,15,7,4,7,15,29,35],"mean":[1,0.81,0.4,0.2,0.1,0.2,0.4,0.81,1],"violations":0,"repeatViolations":0,"restored":35,"strokes":35}
+PASS  D05 Oldest strokes fade first; newest drawing remains {"oldest":0,"newest":1,"visible":7}
+PASS  D06 Thin diagonal must not erase the entire existing drawing {"before":23,"after":20,"diagonal":1}
+PASS  D07 Density changes during an active stroke; final state matches same completed strokes {"active":[1,1,1],"released":1,"maxDiff":0,"visible":8,"referenceVisible":8}
+PASS  D08 Undo removes only the newest stroke even after fading; restore recovers the rest {"restored":34,"expected":34,"undoneAlpha":0}
+PASS  D09 Idle density mode is stable after animation settles {"maxDiff":0}
+PASS  D10 Drawing stops before toolbar (pointer crosses lower boundary) {"canvasBottom":680,"maxY":670}
+PASS  D11 Clear removes both visible and faded history {"paths":0}
+PASS  D12 Fade is gradual and does not oscillate once settled {"early":0.91,"middle":0.54,"final":0.1,"late":0.1}
+PASS  D13 Distinct strokes must not all fade together at low density {"fullyVisible":3,"hidden":31,"partial":1}
+PASS  D14 Moving density during a long thin stroke does not wipe previous drawing {"before":23,"active":20,"released":20,"activeInk":1}
+14/14 pass
+
+tablet portrait — adaptive41.html
+PASS  D01 Ink, color and continuous stroke {"paths":1,"points":4,"color":"#f0a6b5","alpha":1}
+PASS  D02 Sparse drawing does not fade at low density {"alpha":1}
+PASS  D03 Density has a meaningful effect on dense drawing {"strokes":35,"high":{"visible":34,"mean":0.95},"low":{"visible":8,"mean":0.21}}
+PASS  D04 Reversibility and per-stroke monotonicity at fixed drawing {"visible":[35,30,15,8,4,8,15,30,35],"mean":[1,0.84,0.42,0.21,0.1,0.21,0.42,0.84,1],"violations":0,"repeatViolations":0,"restored":35,"strokes":35}
+PASS  D05 Oldest strokes fade first; newest drawing remains {"oldest":0,"newest":1,"visible":8}
+PASS  D06 Thin diagonal must not erase the entire existing drawing {"before":22,"after":20,"diagonal":1}
+PASS  D07 Density changes during an active stroke; final state matches same completed strokes {"active":[1,1,1],"released":1,"maxDiff":0,"visible":8,"referenceVisible":8}
+PASS  D08 Undo removes only the newest stroke even after fading; restore recovers the rest {"restored":34,"expected":34,"undoneAlpha":0}
+PASS  D09 Idle density mode is stable after animation settles {"maxDiff":0}
+PASS  D10 Drawing stops before toolbar (pointer crosses lower boundary) {"canvasBottom":920,"maxY":910}
+PASS  D11 Clear removes both visible and faded history {"paths":0}
+PASS  D12 Fade is gradual and does not oscillate once settled {"early":0.91,"middle":0.55,"final":0.1,"late":0.1}
+PASS  D13 Distinct strokes must not all fade together at low density {"fullyVisible":3,"hidden":31,"partial":1}
+PASS  D14 Moving density during a long thin stroke does not wipe previous drawing {"before":22,"active":20,"released":20,"activeInk":1}
+14/14 pass
+
+=== spatial ===
+
+landscape — spatial checks
+PASS S01 Overlapping geometry uses the same spatial footprint {"visible":80,"expected":80}
+PASS S02 Thick ink takes more space than the same thin paths {"thin":11,"thick":4,"strokes":12}
+PASS S03 Rapid slider switches during active ink restore every stroke at 100% {"restored":31,"expected":31}
+PASS S04 Undo restores exact previous visibility at unchanged density {"maxAlphaDelta":0,"visibleBefore":6,"visibleAfter":6}
+PASS S05 Long continuous stroke is retained without the old 30,000-segment truncation {"points":35001,"expected":35001}
+PASS S06 Changing brush/color mid-stroke applies to the next stroke, not old geometry {"first":["#f0a6b5",3],"second":["#a4d6c3",12]}
+PASS S07 A pointer starting outside the drawing area produces no ink {"paths":0}
+PASS S08 Time mode and disabled fading do not delete the stroke history {"hidden":0,"restored":1,"off":1}
+
+portrait — spatial checks
+PASS S01 Overlapping geometry uses the same spatial footprint {"visible":80,"expected":80}
+PASS S02 Thick ink takes more space than the same thin paths {"thin":12,"thick":5,"strokes":12}
+PASS S03 Rapid slider switches during active ink restore every stroke at 100% {"restored":31,"expected":31}
+PASS S04 Undo restores exact previous visibility at unchanged density {"maxAlphaDelta":0,"visibleBefore":6,"visibleAfter":6}
+PASS S05 Long continuous stroke is retained without the old 30,000-segment truncation {"points":35001,"expected":35001}
+PASS S06 Changing brush/color mid-stroke applies to the next stroke, not old geometry {"first":["#f0a6b5",3],"second":["#a4d6c3",12]}
+PASS S07 A pointer starting outside the drawing area produces no ink {"paths":0}
+PASS S08 Time mode and disabled fading do not delete the stroke history {"hidden":0,"restored":1,"off":1}
+
+16/16 passed
+
+=== territory ===
+
+iPad portrait — perceived territory
+PASS T01 A screenful of separated nested outlines responds at 33% {"strokes":51,"visible65":51,"mean65":1,"visible33":34,"mean33":0.66,"visible20":23,"restored":51,"maxRepeatDiff":0}
+PASS T02 Thin diagonal at 33% retains most of the already visible outlines {"before":34,"after":33,"diagonal":1}
+PASS T03 A few small loops on a largely empty screen stay fully visible at 33% {"visible":3,"fullyVisible":3,"strokes":3}
+
+landscape — perceived territory
+PASS T01 A screenful of separated nested outlines responds at 33% {"strokes":51,"visible65":51,"mean65":1,"visible33":33,"mean33":0.63,"visible20":22,"restored":51,"maxRepeatDiff":0}
+PASS T02 Thin diagonal at 33% retains most of the already visible outlines {"before":33,"after":30,"diagonal":1}
+PASS T03 A few small loops on a largely empty screen stay fully visible at 33% {"visible":3,"fullyVisible":3,"strokes":3}
+
+6/6 passed
+
+=== focus ===
+
+landscape — Creative Focus
+PASS F01 Old sparse-region flower survives while crowded-region strokes fade {"flower":[1,1],"crowdedVisible":35,"crowdedTotal":54,"crowdedMean":0.41}
+PASS F02 Drawing in a remote empty area leaves existing crowded-region visibility unchanged {"maxRemoteAlphaChange":0,"fresh":1}
+PASS F03 Shading near an older eye protects its contour and leaves room for local fading {"withoutFocus":[0,1],"before":[1,1],"contoursAfter":[1,1],"crowdMean":0.41,"shade":1,"inside":1}
+PASS F04 Crowded strokes do not all disappear when a thin diagonal is added {"before":48,"after":46,"diagonal":1}
+PASS F05 Local slider is monotonic and reversible on an unchanged drawing {"visible":[56,56,54,37,18,16,18,37,54,56,56],"means":[1,0.95,0.7,0.43,0.28,0.26,0.28,0.43,0.7,0.95,1],"violations":0,"repeated":0,"restored":56,"total":56}
+PASS F06 Slider moves during active drawing; completed geometry gives same settled state {"minActiveAlpha":1,"maxFinalDifference":0}
+PASS F07 Undo reconstructs the exact prior focus and visibility; idle does not age spatial ink {"undoDifference":0,"idleDifference":0}
+PASS F09 Drawing on a previously erased contour does not promote that invisible ink into focus {"oldBefore":0,"oldAfter":0,"fresh":1}
+PASS F08 Switching both spatial modes preserves history and threshold; 100% restores all {"switchDifference":0,"restored":56,"total":56}
+
+iPad portrait — Creative Focus
+PASS F01 Old sparse-region flower survives while crowded-region strokes fade {"flower":[1,1],"crowdedVisible":39,"crowdedTotal":54,"crowdedMean":0.43}
+PASS F02 Drawing in a remote empty area leaves existing crowded-region visibility unchanged {"maxRemoteAlphaChange":0,"fresh":1}
+PASS F03 Shading near an older eye protects its contour and leaves room for local fading {"withoutFocus":[0,0],"before":[1,1],"contoursAfter":[1,1],"crowdMean":0.4,"shade":1,"inside":1}
+PASS F04 Crowded strokes do not all disappear when a thin diagonal is added {"before":48,"after":44,"diagonal":1}
+PASS F05 Local slider is monotonic and reversible on an unchanged drawing {"visible":[56,56,56,41,19,10,19,41,56,56,56],"means":[1,0.97,0.83,0.45,0.21,0.15,0.21,0.45,0.83,0.97,1],"violations":0,"repeated":0,"restored":56,"total":56}
+PASS F06 Slider moves during active drawing; completed geometry gives same settled state {"minActiveAlpha":1,"maxFinalDifference":0}
+PASS F07 Undo reconstructs the exact prior focus and visibility; idle does not age spatial ink {"undoDifference":0,"idleDifference":0}
+PASS F09 Drawing on a previously erased contour does not promote that invisible ink into focus {"oldBefore":0,"oldAfter":0,"fresh":1}
+PASS F08 Switching both spatial modes preserves history and threshold; 100% restores all {"switchDifference":0,"restored":56,"total":56}
+
+18/18 passed
+
+=== render ===
+
+adaptive41.html — native rasterization
+PASS R01 Spiral centerline is uniform at several fade levels [{"requested":0.75,"actual":0.749,"min":0.749,"max":0.749,"spread":0,"pass":true},{"requested":0.615,"actual":0.62,"min":0.62,"max":0.62,"spread":0,"pass":true},{"requested":0.25,"actual":0.247,"min":0.251,"max":0.251,"spread":0,"pass":true}]
+PASS R02 A single stroke crossing itself does not accumulate opacity {"target":0.498,"ordinary":0.502,"crossing":0.502}
+PASS R03 Separate strokes still overlap using normal source-over compositing {"alphaA":0.498,"alphaB":0.518,"expected":0.758,"cross":0.761}
+PASS R04 Decorative live ink preserves solid-stroke coverage on thin and thick paths [{"width":3,"alpha":0.91,"maxDelta":0.004,"pass":true},{"width":8,"alpha":0.91,"maxDelta":0.004,"pass":true}]
+PASS R05 Cropped layer preserves stroke geometry, edge pixels, and dot strokes {"testedOpaquePixels":34158,"bad":0,"unexpected":0,"maxDelta":0.002,"dotAlpha":0.6,"dotTarget":0.6}
+PASS R06 Undo/clear discard cached pixels and restoration rerenders correctly {"faded":0.6,"restored":1,"undone":0,"cleared":0}
+PASS R07 Growing active layer and completed cache render the same uniform stroke {"active":{"alpha":0.867,"min":0.867,"max":0.867},"completed":{"alpha":0.867,"min":0.867,"max":0.867}}
+7/7 pass
+
+adaptive41.html — deliberate join overdraw
+PASS R01 Spiral centerline is uniform at several fade levels [{"requested":0.75,"actual":0.749,"min":0.749,"max":0.749,"spread":0,"pass":true},{"requested":0.615,"actual":0.62,"min":0.62,"max":0.62,"spread":0,"pass":true},{"requested":0.25,"actual":0.247,"min":0.251,"max":0.251,"spread":0,"pass":true}]
+PASS R02 A single stroke crossing itself does not accumulate opacity {"target":0.498,"ordinary":0.502,"crossing":0.502}
+PASS R03 Separate strokes still overlap using normal source-over compositing {"alphaA":0.498,"alphaB":0.518,"expected":0.758,"cross":0.761}
+PASS R04 Decorative live ink preserves solid-stroke coverage on thin and thick paths [{"width":3,"alpha":0.91,"maxDelta":0.004,"pass":true},{"width":8,"alpha":0.91,"maxDelta":0.004,"pass":true}]
+PASS R05 Cropped layer preserves stroke geometry, edge pixels, and dot strokes {"testedOpaquePixels":34158,"bad":0,"unexpected":0,"maxDelta":0.002,"dotAlpha":0.6,"dotTarget":0.6}
+PASS R06 Undo/clear discard cached pixels and restoration rerenders correctly {"faded":0.6,"restored":1,"undone":0,"cleared":0}
+PASS R07 Growing active layer and completed cache render the same uniform stroke {"active":{"alpha":0.867,"min":0.867,"max":0.867},"completed":{"alpha":0.867,"min":0.867,"max":0.867}}
+7/7 pass
+
+=== focus-stress ===
+PASS F10 300-stroke session, slider changes during active ink, and restoration {"restored":301,"expected":301,"minActive":1,"drawMs":672,"firstPlanMs":112,"cachedSliderMs":13,"activeWorstMs":18,"releaseMs":115}
+Wall-clock values are Node simulation diagnostics, not physical-device FPS or performance guarantees.
+
