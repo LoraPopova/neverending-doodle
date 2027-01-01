@@ -210,6 +210,44 @@ node qa/focus-stress.mjs adaptive40.html
 
 [Browser Creative Focus QA](focus.html) runs the deterministic local suite.
 
+## 4.1 — New Space (experimental)
+
+[Open 4.1](../adaptive41.html) · [Browser zone QA](renew.html)
+
+- New default mode opens one older crowded pocket when the measured occupied
+  footprint crosses the density threshold, on pen-up only. The two newest
+  strokes are excluded, and pockets with substantial recent ink are avoided.
+  No automatic renewal at 100%; sparse regions are intentionally not erased.
+- Manual "Освободи зона": tap a center for the default radius, or drag
+  outward to choose the radius. Click the button again to cancel. Feathered
+  circular masks apply at the historical stroke cutoff, so newer ink survives.
+- Increasing density reversibly reveals previously masked ink. At 100% a
+  manually requested opening is an explicit exception until the next density
+  change or Show all. Undo reverses the most recent mark or manual zone.
+- "Изглаждане" (0–100%, default 25%) affects new strokes only; each gesture
+  freezes its own setting. Zero preserves sampled coordinates, stronger
+  filtering reduces jitter with bounded lag and retains the endpoints.
+- The previous modes remain selectable; switching modes suspends local masks.
+
+Results: 93/93 simulated checks, including 22 pixel checks using native Canvas
+rasterization (14 existing graphics, 8 new zone checks), plus 2 smoothing
+geometry checks. In N03, native Skia's destination-out operation produces a
+nonlinear intermediate alpha (0.749 at half mask strength); this test requires
+monotonic reversible restoration and exact endpoints, not identical midpoint
+alpha across raster engines. N05 cleared a bounded 153 × 152.5 CSS-pixel
+pocket, retained new ink, and restored the original pixel image with Undo.
+N07 synthetic jitter RMS fell from 6.827 to 1.464 at 85% smoothing with exact
+endpoints. This is not a physical Apple Pencil or Safari test.
+
+Run the new suite:
+```sh
+node qa/renew41-node.mjs adaptive41.html
+```
+See [new QA report](renew-4.1.txt) and [combined regression report](regression-4.1.txt).
+Prior compatibility checks use zero smoothing in the simulated harness. Real
+iPad layout, input feel, and long-session mask rendering performance remain
+unverified.
+
 ## Stage 1 engine contract
 
 1. Measure the actual spatial footprint of a brush with a resolution-aware occupancy map;
