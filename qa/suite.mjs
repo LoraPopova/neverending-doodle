@@ -1,10 +1,10 @@
 // Neverending Doodle: deterministic regression suite.
 // Executes the application's inline JS against simulated DOM, pointer and Canvas APIs.
 // It does not simulate browser layout, GPU rendering, or real touch hardware.
-export function createHarness(html, { width = 1024, height = 768, footer = 88 } = {}) {
+export function createHarness(html, { width = 1024, height = 768, footer = 88, canvasFactory = null, injectOverdraw = false } = {}) {
   const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).join('\n');
   if (!script.trim()) throw new Error('No inline script was found');
-  let now = 0, pending = [], currentPath = [], drawn = [];
+  let now = 0, pending = [];
   class Element {
     constructor(id, value = '') {
       this.id = id; this.value = value; this.style = {}; this.dataset = {};
@@ -32,19 +32,65 @@ export function createHarness(html, { width = 1024, height = 768, footer = 88 } 
     const e=new Element('sw'+i);e.dataset.c=m[1];return e;
   });
   const body=new Element('body'), panel=new Element('footer');
-  const ctx={
-    globalAlpha:1,strokeStyle:'#000',lineWidth:1,
-    setTransform(){}, clearRect(){drawn=[];}, beginPath(){currentPath=[];},
-    moveTo(x,y){currentPath.push([x,y]);},lineTo(x,y){currentPath.push([x,y]);},
-    stroke(){if(currentPath.length) drawn.push({points:currentPath.slice(),alpha:this.globalAlpha,color:this.strokeStyle,width:this.lineWidth})},
-  };
-  ids.art.getContext=()=>ctx;
+  // Every surface records its draw calls. If canvasFactory is supplied, the
+  // same operations also execute on a real Canvas2D renderer for pixel tests.
+  function attachSurface(element,initialW=300,initialH=150){
+    const surface=canvasFactory?.(initialW,initialH);
+    let w=initialW,h=initialH,path=[],paths=[];
+    element.surface=surface;
+    element.getPaths=()=>paths;
+    Object.defineProperties(element,{
+      width:{get:()=>w,set:v=>{w=Number(v);paths=[];if(surface)surface.width=w}},
+      height:{get:()=>h,set:v=>{h=Number(v);paths=[];if(surface)surface.height=h}},
+    });
+    const native=surface?.getContext('2d');
+    const ctx={
+      setTransform(...args){native?.setTransform(...args)},
+      clearRect(...args){paths=[];native?.clearRect(...args)},
+      beginPath(){path=[];native?.beginPath()},
+      moveTo(x,y){path.push([x,y]);native?.moveTo(x,y)},
+      lineTo(x,y){path.push([x,y]);native?.lineTo(x,y)},
+      stroke(){
+        if(path.length)paths.push({points:path.slice(),alpha:this.globalAlpha,color:this.strokeStyle,width:this.lineWidth});
+        if(native){
+          native.stroke();
+          if(injectOverdraw&&path.length>2){
+            // Deliberate duplicate coverage at chunk-boundary-like vertices.
+            // Not a claim to emulate WebKit exactly; tests exercise the failure
+            // mechanism using real alpha compositing, including opaque layers.
+            native.fillStyle=this.strokeStyle;
+            for(let i=20;i<path.length-1;i+=20){
+              native.beginPath();native.arc(path[i][0],path[i][1],this.lineWidth/2,0,Math.PI*2);native.fill();
+            }
+          }
+        }
+      },
+      drawImage(source,...args){
+        // App's layer paths are expressed in the same logical coordinates as
+        // main paths. Real pixel tests independently verify offsets/clipping.
+        for(const s of source.getPaths())paths.push({...s,alpha:s.alpha*this.globalAlpha});
+        if(native)native.drawImage(source.surface,...args);
+      }
+    };
+    for(const [key,value] of Object.entries({globalAlpha:1,strokeStyle:'#000',lineWidth:1,lineCap:'butt',lineJoin:'miter'})){
+      if(native)Object.defineProperty(ctx,key,{get:()=>native[key],set:v=>{native[key]=v}});
+      else ctx[key]=value;
+    }
+    element.getContext=()=>ctx;
+    element.readPixel=(x,y)=>Array.from(native.getImageData(x,y,1,1).data);
+    element.readPixels=()=>native.getImageData(0,0,w,h);
+    return element;
+  }
+  attachSurface(ids.art);
   ids.art.getBoundingClientRect=()=>({x:0,y:0,left:0,top:0,width,height:parseFloat(ids.art.style.height)||height});
   const document={
     body,getElementById:id=>ids[id]??(ids[id]=new Element(id)),
     querySelector:s=>s==='footer'?panel:s==='#art'?ids.art:null,
-    querySelectorAll:s=>s==='.sw'?swatches:[]
+    querySelectorAll:s=>s==='.sw'?swatches:[],
+    createElement:tag=>tag==='canvas'?attachSurface(new Element('layer')):new Element(tag)
   };
+  const ctx=ids.art.getContext('2d');
+  const getDrawn=()=>ids.art.getPaths();
   const globals={document,innerWidth:width,innerHeight:height,devicePixelRatio:2,
     performance:{now:()=>now},requestAnimationFrame:cb=>{pending.push(cb);return pending.length},
     addEventListener(){},ResizeObserver:class {observe(){} disconnect(){}}
@@ -61,13 +107,14 @@ export function createHarness(html, { width = 1024, height = 768, footer = 88 } 
     if(release)pointer('up',points.at(-1));step(16);
   }
   function opacityAt(p){
-    return Math.max(0,...drawn.filter(s=>Math.hypot(s.points[0][0]-p[0],s.points[0][1]-p[1])<.1).map(s=>s.alpha));
+    return Math.max(0,...getDrawn().filter(s=>Math.hypot(s.points[0][0]-p[0],s.points[0][1]-p[1])<.1).map(s=>s.alpha));
   }
   function sample(starts){return starts.map(opacityAt);}
   if(ids.live)click('live'); // Remove decorative flicker for quantitative tests.
   input('fade',1);input('mode','adaptive');input('capacity',100);settle();
   return {width,height:()=>parseFloat(ids.art.style.height),input,click,pointer,stroke,step,settle,opacityAt,sample,
-    palette:i=>swatches[i].dispatch('click'), frame:()=>drawn.map(s=>({...s,points:s.points.slice()}))};
+    palette:i=>swatches[i].dispatch('click'), frame:()=>getDrawn().map(s=>({...s,points:s.points.slice()})),
+    readPixel:(x,y)=>ids.art.readPixel(Math.floor(x*2),Math.floor(y*2)),readPixels:()=>ids.art.readPixels()};
 }
 
 const mean=a=>a.reduce((s,n)=>s+n,0)/Math.max(1,a.length);
