@@ -1,0 +1,11 @@
+PASS N01 Manual pocket clears only the interior of a crossing stroke and preserves outside geometry {"middle":0,"left":1,"right":1,"feather":0.478}
+PASS N02 New ink in the cleared pocket stays visible; Undo reverses new ink then manual opening {"fresh":1,"color":[240,166,181],"undone":0,"restored":1}
+PASS N03 Density slider fades masks reversibly; Show all restores original ink {"values":[0,0.749,1,0.749,0],"showAll":1}
+PASS N04 One-tap default pocket works; cancelling selection does not erase or draw {"notErased":1,"erased":0,"outside":1}
+PASS N05 Automatic renewal opens one contiguous older pocket, keeps new ink, and Undo restores it {"removedPixels":23608,"keptPixels":279223,"boundsCSS":[153,152.5],"freshAlpha":1,"premature":0,"idleChanges":0,"undoDiff":0}
+PASS N06 Switching to Spatial Memory hides renewal effects without deleting their history {"local":0,"global":1,"back":0,"cleared":0}
+PASS N09 Sparse drawings never open automatic pockets below the occupied-space threshold {"visible":[1,1,1,1,1,1,1,1]}
+PASS N10 Overlapping masks respect chronological ink order and slider reversal {"removed":0,"newest":1,"outside":1,"restored":1,"rehidden":0,"newestAfter":1}
+PASS N07 Smoothing reduces jitter, preserves endpoints, and 0% preserves exact geometry {"rawRms":6.827,"smoothRms":1.464,"startError":0,"endError":0,"rawExact":true}
+PASS N08 Smoothing setting is frozen per stroke; changing it does not retroactively alter art {"originalExact":true,"unchanged":true,"nextSmoothed":true}
+10/10 pass
