@@ -1,7 +1,6 @@
 # Neverending Doodle — QA Lab
 
-This is a reproducible baseline for 2.3 and an acceptance suite for the next drawing engine.
-It does **not** change the drawing application, its defaults, or any previous version.
+This is a reproducible baseline for 2.3 and an acceptance suite for the independent 3.0 Spatial Memory engine. The original drawing application and earlier versions remain unchanged.
 
 ## Run
 
@@ -9,6 +8,8 @@ From the repository root, with Node.js 18+ (no npm packages):
 
 ```sh
 node qa/run.mjs adaptive23.html
+node qa/run.mjs adaptive30.html
+node qa/spatial30.mjs adaptive30.html
 ```
 
 A future version with the same inline-script/DOM/Canvas interface can be supplied as the argument.
@@ -48,7 +49,7 @@ Run output: [baseline-2.3.txt](baseline-2.3.txt).
 | D13 | Old/new strokes do not all fade together in separated fixture | PASS |
 | D14 | Slider changes during a long thin stroke do not wipe previous drawing | FAIL |
 
-**Result:** 11/14 pass in each profile (22/28 checks). D03: all 35 dense strokes visible at
+**2.3 result:** 11/14 pass in each profile (22/28 checks). D03: all 35 dense strokes visible at
 90%; 34 visible at 20% (mean opacity 0.92). D06: 48 visible circles before a 1px diagonal,
 0 afterward. D14: 48 before moving the slider during the diagonal, 0 during and after.
 D07 passing does not disprove the reported simultaneous-drawing bug; the geometry matters.
@@ -57,6 +58,26 @@ The thresholds in D03 (mean opacity drops by >0.20) and D06/D14 (at least half t
 visible strokes survive the thin diagonal) are initial UX acceptance criteria, **not** a
 claim that the UI slider measures exact pixel coverage. Revisit these with real drawings
 before fixing the final density semantics. Opacity >0.1 counts as visible; >0.95 as opaque.
+
+## Spatial Memory 3.0 results
+
+Core regression: **28/28 PASS** ([baseline-3.0.txt](baseline-3.0.txt)).
+Additional spatial regression: **16/16 PASS** ([spatial-3.0.txt](spatial-3.0.txt)).
+
+At 20% density, the 1px diagonal leaves 45 of 48 previously visible circles in landscape
+and 43 of 46 in portrait, including while changing density during drawing. At 100%, all
+retained strokes are restored; a 35,001-point continuous stroke is retained in simulation.
+These are simulated input/render-boundary checks, not measured browser/device FPS.
+
+3.0 uses incremental newest-stroke ownership of approximately 4 CSS-pixel grid cells
+with a 2px working-space margin; footprint is a conservative estimate, not exact painted pixels.
+The density budget controls whole strokes in reverse chronological order (one partial
+boundary stroke possible). The newest stroke is kept intact even if it exceeds the budget.
+Fully overlapping lines do not consume additional spatial area. No semantic grouping or
+local focus is implemented yet. Default threshold is 45%, with 100% showing all history.
+Brush width/color are captured at stroke start. Old strokes are retained in session memory
+until Undo or Clear; history is not persisted across reloads. Long-session memory and hardware
+performance still need profiling; there is no silent 30,000-segment truncation anymore.
 
 ## Stage 1 engine contract
 
@@ -78,8 +99,8 @@ before fixing the final density semantics. Opacity >0.1 counts as visible; >0.95
 - Perceived density in complex drawings, including filling an eye's nearby region with shading.
   Local focus and semantic grouping are later experimental stages; do not silently implement them
   as part of the baseline.
-- Long sessions and memory pressure: existing 30,000-segment history limit can discard old ink.
-  100% restore only works for retained history. Reload persistence and export are not covered.
+- Long sessions and memory pressure: 2.3 had a 30,000-segment limit; 3.0 removes that truncation.
+  Real-device memory pressure and reload persistence/export are not covered.
 - Rendering smoothness, antialiasing and performance on hardware. The test clock and canvas mock
   cannot establish actual FPS, browser layout, or GPU behavior.
 
