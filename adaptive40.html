@@ -1,0 +1,407 @@
+<!doctype html><html lang="bg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Neverending Doodle</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#101521;color:#eee;font:14px system-ui;user-select:none;-webkit-user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}header{position:fixed;top:env(safe-area-inset-top);width:100%;text-align:center;pointer-events:none;padding:14px;font:24px Georgia;letter-spacing:3px;color:#e5c998}footer{position:fixed;bottom:0;width:100%;padding:12px 8px calc(12px + env(safe-area-inset-bottom));background:#161c29e8;text-align:center}button{background:#263044;color:white;border:1px solid #ffffff44;border-radius:20px;padding:10px;margin:3px;cursor:pointer}.sw{width:34px;height:34px;background:var(--c);padding:0}.selected{outline:2px solid white;outline-offset:2px}#show{position:fixed;right:12px;top:12px;display:none}body.zen footer,body.zen header{display:none}body.zen #show{display:block}input[type=range]{width:min(220px,55vw);height:32px;vertical-align:middle;touch-action:pan-x;accent-color:#e5c998}footer{z-index:2}#show{z-index:3}select{background:#263044;color:white;border:1px solid #ffffff44;padding:8px;border-radius:12px}footer{max-height:48dvh;overflow:auto}footer{background:#161c29;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #ffffff20}footer>div{display:flex;align-items:center;gap:6px;white-space:nowrap}footer input[type=range]{width:clamp(90px,18vw,180px);height:30px}footer button{margin:0;padding:8px 11px;min-height:36px}footer .sw{width:29px;height:29px;min-height:29px;padding:0}footer #palette{gap:7px}header{font-size:18px;padding:8px}#actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#settings{display:contents}body.zen footer{display:none}html,body{position:fixed;inset:0}canvas{touch-action:none;overscroll-behavior:none}footer input,footer select,footer button{touch-action:manipulation}footer input[type=range]{touch-action:pan-x}header{font-size:clamp(12px,2.1vw,18px);letter-spacing:1.5px}#capval,#fadeval{display:inline-block;font-variant-numeric:tabular-nums;text-align:right}#capval{min-width:8ch}#fadeval{min-width:7ch}</style><canvas id="art"></canvas><header>Neverending Doodle 4.0 · Creative Focus</header><footer><div id="palette"><button class="sw selected" style="--c:#e5c998" data-c="#e5c998"></button><button class="sw" style="--c:#f0a6b5" data-c="#f0a6b5"></button><button class="sw" style="--c:#a4d6c3" data-c="#a4d6c3"></button><button class="sw" style="--c:#aabcf3" data-c="#aabcf3"></button><button class="sw" style="--c:#c9a9e8" data-c="#c9a9e8"></button><button class="sw" style="--c:#f5eee1" data-c="#f5eee1"></button><button class="sw" style="--c:#ef966d" data-c="#ef966d"></button></div><div>Дебелина <input id="width" aria-label="Дебелина на линията" type="range" min="1" max="15" value="3"></div><div><select id="mode" aria-label="Режим на изчезване"><option value="creative" selected>Creative Focus</option><option value="adaptive">Spatial Memory</option><option value="time">Според времето</option><option value="off">Без изчезване</option></select></div><div><span id="caplabel">Плътност</span> <input id="capacity" aria-label="Плътност" type="range" min="10" max="100" value="55"> <span id="capval">55%</span></div><div>Избледняване <input id="fade" aria-label="Скорост на избледняване" type="range" min="1" max="30" value="5"> <span id="fadeval">5 сек.</span></div><div id="actions"><button id="live">✧ Живо мастило</button><button id="zen">☾ Цял екран</button><button id="undo">↶ Undo</button><button id="clear">Изчисти</button><button id="restore">Покажи всичко</button></div></footer><button id="show">Меню</button><script>
+'use strict';
+// Stage 1: independent history, spatial index, and visibility. No semantic clustering.
+const c=document.getElementById('art'),ctx=c.getContext('2d');
+const capacity=document.getElementById('capacity'),mode=document.getElementById('mode'),fade=document.getElementById('fade');
+let W=1,H=1,gridW=1,gridH=1,cell=4,owners=[],history=[],active=null,pid=null;
+let ink='#e5c998',live=true,serial=0,dirty=true,queued=false,previous=performance.now(),scale=0;
+let densityValue=+capacity.value,timeValue=30,lastMode=mode.value;
+// The experimental local allocator is independent of the existing global mode.
+let localRevision=0,localPlan=null,localPlanRevision=-1,localBuiltAt=-Infinity;
+let localWindows=[],cellWindows=[];
+const LOCAL_INTERVAL=90;
+
+// The renderer is independent of stroke history and density. Cache only completed
+// opaque layers, with a fixed memory budget. One reusable scratch layer handles
+// active ink and layers that do not fit in the cache.
+const LAYER_BUDGET=24*1024*1024, LAYER_MAX_ENTRY=6*1024*1024;
+const layerCache=new Map();
+let layerBytes=0,scratch=null;
+function disposeLayer(layer){layer.width=1;layer.height=1}
+function dropLayer(id){
+  const entry=layerCache.get(id);
+  if(!entry)return;
+  layerCache.delete(id);layerBytes-=entry.bytes;disposeLayer(entry.canvas);
+}
+function resetLayers(){
+  for(const entry of layerCache.values())disposeLayer(entry.canvas);
+  layerCache.clear();layerBytes=0;
+  if(scratch){disposeLayer(scratch);scratch=null}
+}
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+function schedule(targets=true){
+  if(targets)dirty=true;
+  if(!queued){queued=true;requestAnimationFrame(frame);}
+}
+
+// Store normalized geometry exactly once, with brush style captured at pointer-down.
+// A grid cell belongs to the newest stroke that covers it. Reassigning ownership
+// updates the marginal area without scanning the entire history on each pointer move.
+function claim(s,k){
+  if(s.cells.has(k))return;
+  s.cells.add(k);
+  const old=owners[k];
+  if(old)old.cost--;
+  owners[k]=s;s.cost++;localRevision++;
+}
+
+// Sample a brush capsule along the actual path (not its enclosing rectangle).
+// A small 4px margin on fine ink, smoothly increasing toward 12px on thicker
+// ink, estimates the visual neighborhood. The normal 3px brush uses ~9px.
+// This is still a swept capsule along the path, never a bounding rectangle.
+function visualMargin(width){return 4+8*(1-Math.exp(-(width-1)/2));}
+function cover(s,a,b){
+  const ax=a.x*W,ay=a.y*H,bx=b.x*W,by=b.y*H;
+  const dx=bx-ax,dy=by-ay;
+  const radius=s.width/2+visualMargin(s.width)+cell*Math.SQRT2/2;
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(cell/2)));
+  const rr=radius*radius;
+  for(let i=0;i<=steps;i++){
+    const x=ax+dx*i/steps,y=ay+dy*i/steps;
+    const minX=Math.max(0,Math.floor((x-radius)/cell)),maxX=Math.min(gridW-1,Math.floor((x+radius)/cell));
+    const minY=Math.max(0,Math.floor((y-radius)/cell)),maxY=Math.min(gridH-1,Math.floor((y+radius)/cell));
+    for(let gy=minY;gy<=maxY;gy++){
+      const cy=Math.min(H,(gy+.5)*cell);
+      for(let gx=minX;gx<=maxX;gx++){
+        const cx=Math.min(W,(gx+.5)*cell);
+        if((cx-x)**2+(cy-y)**2<=rr)claim(s,gy*gridW+gx);
+      }
+    }
+  }
+}
+
+function rebuildIndex(){
+  // Scale grid for screen size but keep a CSS-pixel resolution on ordinary tablets.
+  cell=Math.max(4,Math.sqrt(W*H/100000));
+  gridW=Math.ceil(W/cell);gridH=Math.ceil(H/cell);
+  owners=new Array(gridW*gridH);
+  rebuildWindows();localRevision++;localPlan=null;
+  for(const s of history){
+    s.cells=new Set();s.cost=0;
+    cover(s,s.points[0],s.points[0]);
+    for(let i=1;i<s.points.length;i++)cover(s,s.points[i-1],s.points[i]);
+  }
+}
+function resize(){
+  const w=Math.max(1,innerWidth);
+  const h=Math.max(1,document.body.classList.contains('zen')?innerHeight:document.querySelector('footer').getBoundingClientRect().top);
+  const d=Math.min(devicePixelRatio||1,2);
+  if(w===W&&h===H&&d===scale)return;
+  if(active)finish();
+  resetLayers();
+  W=w;H=h;scale=d;
+  c.style.height=H+'px';c.style.width=W+'px';
+  c.width=Math.round(W*d);c.height=Math.round(H*d);
+  ctx.setTransform(d,0,0,d,0,0);
+  rebuildIndex();schedule();
+}
+
+function point(e){return {x:clamp(e.clientX/W,0,1),y:clamp(e.clientY/H,0,1)}}
+function inside(e){return e.clientX>=0&&e.clientX<W&&e.clientY>=0&&e.clientY<H}
+function append(p){
+  if(!active)return;
+  const prev=active.points[active.points.length-1];
+  if(prev.x===p.x&&prev.y===p.y)return;
+  active.points.push(p);active.touched=performance.now();
+  const b=active.bounds;b.x0=Math.min(b.x0,p.x);b.y0=Math.min(b.y0,p.y);
+  b.x1=Math.max(b.x1,p.x);b.y1=Math.max(b.y1,p.y);
+  cover(active,prev,p);schedule();
+}
+// A focus interaction can refresh only lines that were logically visible when
+// the pencil gesture began. Freeze that eligibility through slider changes.
+// After release retain only actually contacted peers, not a full history snapshot.
+function finalizeFocus(s){
+  const peers=new Set(),eligible=s.focusEligible;
+  if(eligible)for(const old of history){
+    if(old===s||!eligible.has(old.id))continue;
+    const small=old.cells.size<s.cells.size?old.cells:s.cells;
+    const large=small===old.cells?s.cells:old.cells;
+    let hits=0;
+    for(const k of small)if(large.has(k)&&++hits>=4){peers.add(old.id);break}
+  }
+  s.focusPeers=peers;s.focusEligible=null;localRevision++;
+}
+function finish(e){
+  if(pid===null||(e&&e.pointerId!==pid))return;
+  const id=pid;
+  if(active){active.touched=performance.now();if(active.focusEligible)finalizeFocus(active)}
+  active=null;pid=null;
+  try{if(c.hasPointerCapture?.(id))c.releasePointerCapture(id)}catch{}
+  schedule();
+}
+c.addEventListener('pointerdown',e=>{
+  if(pid!==null||!inside(e))return;
+  if(e.pointerType==='mouse'&&e.button!==undefined&&e.button!==0)return;
+  e.preventDefault();
+  if(mode.value==='creative'&&dirty){dirty=false;allocate(performance.now())}
+  const eligible=mode.value==='creative'?new Set(history.filter(s=>s.target>=.12).map(s=>s.id)):null;
+  pid=e.pointerId;
+  try{c.setPointerCapture(pid)}catch{}
+  const p=point(e);
+  active={id:++serial,points:[p],width:clamp(+document.getElementById('width').value||3,1,15),color:ink,touched:performance.now(),alpha:1,target:1,cells:new Set(),cost:0,focusEligible:eligible,focusPeers:null,bounds:{x0:p.x,y0:p.y,x1:p.x,y1:p.y}};
+  history.push(active);cover(active,p,p);schedule();
+},{passive:false});
+c.addEventListener('pointermove',e=>{
+  if(e.pointerId!==pid)return;
+  e.preventDefault();
+  if(!inside(e)){finish(e);return}
+  const samples=e.getCoalescedEvents?.()||[];
+  for(const p of samples)if(inside(p))append(point(p));
+  append(point(e));
+},{passive:false});
+c.addEventListener('pointerup',e=>{if(e.pointerId===pid&&inside(e))append(point(e));finish(e)});
+c.addEventListener('pointercancel',finish);c.addEventListener('lostpointercapture',finish);
+c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+// Four staggered grids provide overlapping local windows without hard tile edges.
+// Window membership is precomputed once per resize, not on each pencil event.
+function rebuildWindows(){
+  const span=Math.max(16,Math.round(Math.min(gridW,gridH)*.23));
+  const half=Math.floor(span/2),n=gridW*gridH;
+  localWindows=[];cellWindows=new Int32Array(n*4);
+  let layer=0;
+  for(const ox of [0,half])for(const oy of [0,half]){
+    const map=new Map();
+    for(let y=0;y<gridH;y++)for(let x=0;x<gridW;x++){
+      const tx=Math.floor((x+ox)/span),ty=Math.floor((y+oy)/span),key=ty+':'+tx;
+      let id=map.get(key);
+      if(id===undefined){id=localWindows.length;map.set(key,id);localWindows.push({size:0,nominal:span*span})}
+      localWindows[id].size++;
+      cellWindows[(y*gridW+x)*4+layer]=id;
+    }
+    layer++;
+  }
+}
+
+// Plan is independent of the density slider: fixed geometry, fixed regional age
+// order and fixed marginal area. It is rebuilt only after ink/history changes.
+// Local recent ink seeds are not a semantic object group; no chain attachment.
+function buildLocalPlan(){
+  const lists=localWindows.map(()=>[]);
+  for(let i=history.length-1;i>=0;i--){
+    const s=history[i],entries=new Map();
+    for(const k of s.cells)for(let l=0;l<4;l++){
+      const id=cellWindows[k*4+l];let e=entries.get(id);
+      if(!e){e={s,cells:[],seed:false};entries.set(id,e);lists[id].push(e)}
+      e.cells.push(k);
+    }
+  }
+  const contact=new Map();
+  // Two most recent meaningful strokes per window define the working focus.
+  // An old line is refreshed only by actual footprint contact with those seeds,
+  // not by a bounding rectangle or a transitive cluster.
+  for(let id=0;id<lists.length;id++){
+    const entries=lists[id];if(!entries.length)continue;
+    const minCells=Math.max(3,Math.floor(localWindows[id].size*.002));
+    const seeds=entries.filter(e=>e.cells.length>=minCells).slice(0,2);
+    if(!seeds.length)seeds.push(entries[0]);
+    for(const e of seeds)e.seed=true;
+    for(const e of entries){
+      if(e.seed)continue;
+      const eligibleSeeds=seeds.filter(seed=>seed.s.focusEligible?.has(e.s.id)||seed.s.focusPeers?.has(e.s.id));
+      if(!eligibleSeeds.length)continue;
+      let hits=0;
+      for(const k of e.cells)if(eligibleSeeds.some(seed=>seed.s.cells.has(k)))hits++;
+      if(hits)contact.set(e.s,(contact.get(e.s)||0)+hits);
+    }
+  }
+  const protectedInk=new Set();
+  for(const [s,hits] of contact){
+    // Each fine cell belongs to four windows. Require meaningful whole-stroke
+    // contact: a thin crossing alone must not protect a huge distant path.
+    if(hits>=16&&hits/(4*Math.max(1,s.cells.size))>=.18)protectedInk.add(s);
+  }
+  const newest=history[history.length-1];
+  if(newest)protectedInk.add(newest);
+  const rows=new Map(),seen=new Uint32Array(gridW*gridH);
+  for(let id=0;id<lists.length;id++){
+    const entries=lists[id];if(!entries.length)continue;
+    const w=localWindows[id],stamp=id+1;
+    // Small clipped edge tiles get a minimum budget to avoid harsh borders.
+    const cap=Math.max(w.size,w.nominal*.55);
+    const isProtected=e=>e.seed||protectedInk.has(e.s);
+    const ordered=entries.filter(isProtected).concat(entries.filter(e=>!isProtected(e)));
+    let used=0;
+    for(const e of ordered){
+      let cost=0;
+      for(const k of e.cells)if(seen[k]!==stamp){seen[k]=stamp;cost++}
+      let list=rows.get(e.s);if(!list){list=[];rows.set(e.s,list)}
+      list.push({before:used,cost,cap,weight:e.cells.length,keep:isProtected(e)});
+      used+=cost;
+    }
+  }
+  return {rows,protectedInk};
+}
+function allocateLocal(now){
+  if(localPlanRevision!==localRevision||!localPlan){
+    // Avoid rebuilding all local memberships at 120 Hz during long Apple Pencil
+    // strokes. Slider-only updates use this cached plan immediately. In longer
+    // sessions, update the local geometry on pen-up instead of stalling drawing.
+    const deferLong=active&&localPlan&&history.length>120;
+    const deferShort=active&&localPlan&&now-localBuiltAt<LOCAL_INTERVAL;
+    if(deferLong||deferShort){
+      if(deferShort&&!deferLong)dirty=true;
+    }else{
+      localPlan=buildLocalPlan();localPlanRevision=localRevision;localBuiltAt=now;
+    }
+  }
+  const density=clamp(+capacity.value,10,100)/100;
+  for(const s of history){
+    if(s===active||localPlan.protectedInk.has(s)){s.target=1;continue}
+    const rows=localPlan.rows.get(s)??[];
+    let weighted=0,total=0;
+    for(const r of rows){
+      const available=density*r.cap-r.before;
+      const a=r.keep?1:r.cost===0?(available>=0?1:0):clamp(available/r.cost,0,1);
+      weighted+=a*r.weight;total+=r.weight;
+    }
+    // A stroke retains one uniform opacity. Spending only a small fraction
+    // of its footprint in one crowded tile cannot erase the whole stroke.
+    const score=total?weighted/total:1;
+    s.target=clamp((score-.30)/.40,0,1);
+  }
+}
+
+function allocate(now){
+  const kind=mode.value;
+  if(kind==='off'||(kind!=='time'&&+capacity.value>=100)){
+    for(const s of history)s.target=1;
+    return;
+  }
+  if(kind==='time'){
+    for(const s of history)s.target=s===active||now-s.touched<+capacity.value*1000?1:0;
+    return;
+  }
+  if(kind==='creative'){allocateLocal(now);return;}
+  const budget=gridW*gridH*clamp(+capacity.value,10,100)/100;
+  let used=0;
+  // The newest complete stroke and the active stroke stay intact. Other strokes
+  // are budgeted newest-first, with at most one partially visible boundary stroke.
+  // Marginal cost is independent of slider and alpha, so reversal is deterministic.
+  for(let i=history.length-1;i>=0;i--){
+    const s=history[i],cost=s.cost;
+    if(i===history.length-1)s.target=1;
+    else if(cost===0)s.target=used<budget?1:0;
+    else s.target=clamp((budget-used)/cost,0,1);
+    used+=cost;
+  }
+}
+// Paint one complete stroke at full opacity. Never apply the fade to individual
+// path pieces: some renderers overdraw joins/chunk boundaries on transparent paths.
+function drawPath(context,s){
+  context.lineCap='round';context.lineJoin='round';
+  context.strokeStyle=s.color;context.lineWidth=s.width;context.beginPath();
+  const p=s.points[0];context.moveTo(p.x*W,p.y*H);
+  for(let i=1;i<s.points.length;i++)context.lineTo(s.points[i].x*W,s.points[i].y*H);
+  if(s.points.length===1)context.lineTo(p.x*W+.01,p.y*H);
+  context.stroke();
+}
+function layerRect(s){
+  const b=s.bounds,pad=(s.width/2+2)*scale;
+  const x=Math.max(0,Math.floor(b.x0*W*scale-pad));
+  const y=Math.max(0,Math.floor(b.y0*H*scale-pad));
+  const right=Math.min(c.width,Math.ceil(b.x1*W*scale+pad));
+  const bottom=Math.min(c.height,Math.ceil(b.y1*H*scale+pad));
+  return {x,y,w:Math.max(1,right-x),h:Math.max(1,bottom-y)};
+}
+function rasterize(layer,r,s){
+  const lc=layer.getContext('2d');
+  lc.setTransform(1,0,0,1,0,0);
+  lc.globalAlpha=1;
+  lc.clearRect(0,0,r.w,r.h);
+  lc.setTransform(scale,0,0,scale,-r.x,-r.y);
+  drawPath(lc,s);
+}
+function scratchFor(r){
+  if(!scratch)scratch=document.createElement('canvas');
+  // Grow in blocks so a growing pencil stroke does not reallocate on every point.
+  const w=Math.min(c.width,Math.ceil(r.w/128)*128);
+  const h=Math.min(c.height,Math.ceil(r.h/128)*128);
+  if(scratch.width<r.w)scratch.width=w;
+  if(scratch.height<r.h)scratch.height=h;
+  return scratch;
+}
+function layerFor(s){
+  const found=layerCache.get(s.id);
+  if(found)return found;
+  const r=layerRect(s),bytes=r.w*r.h*4;
+  if(s!==active&&bytes<=LAYER_MAX_ENTRY&&layerBytes+bytes<=LAYER_BUDGET){
+    const canvas=document.createElement('canvas');canvas.width=r.w;canvas.height=r.h;
+    rasterize(canvas,r,s);
+    const entry={canvas,...r,bytes};layerCache.set(s.id,entry);layerBytes+=bytes;
+    return entry;
+  }
+  const canvas=scratchFor(r);rasterize(canvas,r,s);
+  return {canvas,...r};
+}
+function paintStroke(s,opacity){
+  // On the main canvas every transparent stroke is a single composite operation.
+  // Distinct strokes still overlap naturally. An opaque stroke needs no layer.
+  ctx.globalAlpha=opacity;
+  if(opacity>=1-1e-8&&!layerCache.has(s.id)){ctx.globalAlpha=1;drawPath(ctx,s);return}
+  const r=layerFor(s);
+  ctx.drawImage(r.canvas,0,0,r.w,r.h,r.x/scale,r.y/scale,r.w/scale,r.h/scale);
+}
+function frame(t){
+  queued=false;
+  const dt=Math.max(0,Math.min(100,t-previous));previous=t;
+  if(dirty||mode.value==='time'){dirty=false;allocate(t)}
+  ctx.clearRect(0,0,W,H);
+  let animating=false;
+  for(const s of history){
+    const duration=s.target>s.alpha?Math.min(.65,+fade.value):Math.max(1,+fade.value);
+    const delta=dt/(duration*1000);
+    s.alpha+=Math.sign(s.target-s.alpha)*Math.min(Math.abs(s.target-s.alpha),delta);
+    if(Math.abs(s.alpha-s.target)>.00001)animating=true;
+    if(s.alpha<.008){if(s.target===0)dropLayer(s.id);continue}
+    const opacity=s.alpha*(live?.93+.07*Math.sin(t*.0015+s.id*.3):1);
+    paintStroke(s,opacity);
+  }
+  ctx.globalAlpha=1;
+  if(dirty||animating||(live&&history.length)||mode.value==='time'||active)schedule(false);
+}
+function labels(){
+  const isTime=mode.value==='time';
+  capacity.min=isTime?5:10;capacity.max=isTime?120:100;
+  document.getElementById('caplabel').textContent=isTime?'Живот на линията':'Плътност';
+  document.getElementById('capval').textContent=capacity.value+(isTime?' сек.':'%');
+  capacity.disabled=mode.value==='off';
+}
+mode.onchange=()=>{
+  if(mode.value!==lastMode){
+    if(lastMode==='time')timeValue=+capacity.value;
+    else if(lastMode!=='off')densityValue=+capacity.value;
+    lastMode=mode.value;
+    // Set range bounds before assigning the saved value; real range inputs clamp.
+    capacity.min=mode.value==='time'?5:10;
+    capacity.max=mode.value==='time'?120:100;
+    capacity.value=mode.value==='time'?timeValue:densityValue;
+  }
+  labels();schedule();
+};
+capacity.oninput=()=>{if(mode.value==='time')timeValue=+capacity.value;else densityValue=+capacity.value;labels();schedule()};
+capacity.onchange=capacity.oninput;
+fade.oninput=()=>{document.getElementById('fadeval').textContent=fade.value+' сек.';schedule(false)};
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{
+  ink=b.dataset.c;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('selected',x===b));
+});
+document.getElementById('live').onclick=e=>{live=!live;e.target.textContent=live?'✧ Живо мастило':'○ Обикновено мастило';schedule(false)};
+document.getElementById('zen').onclick=()=>{finish();document.body.classList.add('zen');resize()};
+document.getElementById('show').onclick=()=>{finish();document.body.classList.remove('zen');resize()};
+document.getElementById('undo').onclick=()=>{
+  if(active)finish();
+  if(!history.length)return;
+  const removed=history.pop();dropLayer(removed.id);
+  // Undo must bring back previous cell owners; rebuilding is infrequent.
+  rebuildIndex();schedule();
+};
+document.getElementById('clear').onclick=()=>{finish();history=[];resetLayers();owners=new Array(gridW*gridH);localRevision++;localPlan=null;schedule()};
+document.getElementById('restore').onclick=()=>{
+  if(mode.value==='time'){mode.value='adaptive';mode.onchange()}
+  densityValue=100;capacity.value=100;labels();schedule();
+};
+labels();resize();addEventListener('resize',()=>{finish();resize()});
+new ResizeObserver(resize).observe(document.querySelector('footer'));
+schedule();
+</script></html>
