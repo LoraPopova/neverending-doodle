@@ -10,6 +10,9 @@ From the repository root, with Node.js 18+ (no npm packages):
 node qa/run.mjs adaptive23.html
 node qa/run.mjs adaptive30.html
 node qa/spatial30.mjs adaptive30.html
+node qa/run.mjs adaptive31.html
+node qa/spatial30.mjs adaptive31.html
+node qa/territory31.mjs adaptive31.html
 ```
 
 A future version with the same inline-script/DOM/Canvas interface can be supplied as the argument.
@@ -78,6 +81,33 @@ local focus is implemented yet. Default threshold is 45%, with 100% showing all 
 Brush width/color are captured at stroke start. Old strokes are retained in session memory
 until Undo or Clear; history is not persisted across reloads. Long-session memory and hardware
 performance still need profiling; there is no silent 30,000-segment truncation anymore.
+
+## Spatial Memory 3.1 — visual territory
+
+The reference observation was a tablet drawing of many separate nested outlines:
+at 33% density it looked full but no lines had started fading. Visible ink occupied
+about 8% of its pixels and the 3.0 grid footprint was estimated at 30%. The 3.1
+brush neighborhood is a smooth width-dependent 4–12 CSS-pixel margin (about 9px
+for a 3px brush), still measured along the actual stroke; no bounding-box fill.
+The initial density threshold is 55%, rather than 45%, to account for the broader
+definition of territory. This is a conservative spatial estimate, not pixel-exact
+coverage or a semantic model of objects.
+
+The fresh reference-style fixture uses 51 synthetic strokes in separate nested
+loops and connecting curves. It approximates the layout, not the exact drawing
+or stroke order. No user screenshot is included in the repository.
+
+- 3.0: at 33% all 51 strokes remain visible in both profiles; reference suite 4/6.
+- 3.1: at 33% 34/51 are visible in portrait and 33/51 in landscape; at 65% all
+  51 are visible. A thin diagonal leaves 33/34 and 30/33 respectively. Returning
+  to 100% restores all 51; repeat at 33% has zero settled alpha difference.
+- Core regression: 28/28 ([baseline-3.1.txt](baseline-3.1.txt)).
+- Spatial checks: 16/16 ([spatial-3.1.txt](spatial-3.1.txt)).
+- Reference-style checks: 6/6 ([territory-3.1.txt](territory-3.1.txt)), compare
+  [3.0](territory-3.0.txt).
+
+Total: 50/50 simulated checks. Actual Safari/iPad and user preference calibration
+remain necessary. Local focus and grouping are deliberately still out of scope.
 
 ## Stage 1 engine contract
 
