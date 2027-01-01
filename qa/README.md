@@ -248,6 +248,40 @@ Prior compatibility checks use zero smoothing in the simulated harness. Real
 iPad layout, input feel, and long-session mask rendering performance remain
 unverified.
 
+## 4.2 — Whole Strokes (experimental)
+
+[Open 4.2](../adaptive42.html) · [Browser whole-stroke QA](whole.html)
+
+User feedback: circular cutouts in 4.1 fragmented the drawing, the manual zone
+button was difficult to locate, and smoothing was not noticeable. 4.2 removes
+the pixel-mask algorithm from the new mode entirely. Predominantly local,
+complete strokes are grouped and faded uniformly; long gestures crossing
+the selected area are retained rather than cut. This is geometric grouping,
+not recognition of semantic objects. If one long gesture spans the entire
+drawing, a local whole-stroke selection may intentionally leave that gesture.
+
+Manual zone action is the first, gold-colored button on its own action row;
+the armed state explains tap/drag and allows cancellation. Automatic selection
+considers occupied cells, ages, recent ink, whole-stroke containment and
+whether selected marks actually free the region. Only one automatic group
+may be opened per fading interval. Density/Show all and Undo reverse groups.
+Smoothing uses uniform 2.5 CSS-pixel arc-length samples and a two-pass
+low-pass filter at adjustable strength (0–100%, default 35%); zero preserves
+input geometry, and the final pen position is preserved.
+
+Results: 94/94 checks (83 existing, 11 new). W05 eliminated six complete
+strokes in one of four dense local clusters; all samples of the crossing
+line remained opaque and Undo returned the original pixels. W09 at 100%
+reduced synthetic positional jitter RMS from 6.94 to 0.53 at 3px input spacing,
+and 6.725 to 0.953 at 14px spacing. W11 retained a 100px-radius circle with
+mean radius 98.715px. These are synthetic inputs, not claims about physical
+Apple Pencil performance. Browser/UI and iPad input still require device QA.
+
+```sh
+node qa/whole42-node.mjs adaptive42.html
+```
+[Whole-stroke results](whole-4.2.txt) · [Regression results](regression-4.2.txt).
+
 ## Stage 1 engine contract
 
 1. Measure the actual spatial footprint of a brush with a resolution-aware occupancy map;
