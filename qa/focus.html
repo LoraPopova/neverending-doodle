@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="bg">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neverending Doodle — Creative Focus QA</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#101521;color:#f5eee1}
+body{max-width:850px;margin:auto;padding:20px}h1{font-size:clamp(23px,5vw,36px);font-weight:500;letter-spacing:-.03em}p{color:#c3c4cf}a{color:#e5c998}button{font:inherit;background:#e5c998;color:#101521;border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}.result{border-bottom:1px solid #394251;padding:12px 0}.result strong{margin-right:8px}.PASS{color:#a4d6c3}.FAIL,.ERROR{color:#f0a6b5}details{margin-top:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#c3c4cf}
+</style></head>
+<body><a href="./">← QA Lab</a><h1>Creative Focus · QA</h1>
+<p>Проверява локалната плътност, защита на видимите контури, рисунки в свободни зони, Undo, възстановяване и липса на неочаквани възстановявания при ново рисуване. Събитията и времето са симулирани.</p>
+<button id="run">Изпълни локалните тестове</button>
+<p id="summary" role="status" aria-live="polite"></p><div id="results"></div>
+<script type="module">
+import {runFocusSuite} from './focus40-suite.mjs';
+const button=document.querySelector('#run'),summary=document.querySelector('#summary'),target=document.querySelector('#results');
+button.onclick=async()=>{
+  button.disabled=true;target.replaceChildren();summary.textContent='Изпълнявам…';
+  try{
+    const response=await fetch('../adaptive40.html',{cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const html=await response.text();
+    await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    const report=runFocusSuite(html);let profile=null,pass=0;
+    for(const r of report){
+      if(r.profile!==profile){profile=r.profile;const heading=document.createElement('h2');heading.textContent=profile;target.append(heading)}
+      if(r.status==='PASS')pass++;
+      const row=document.createElement('div');row.className='result';
+      const badge=document.createElement('strong');badge.className=r.status;badge.textContent=r.status;
+      const desc=document.createElement('span');desc.textContent=r.id+' · '+r.title;
+      const details=document.createElement('details'),label=document.createElement('summary'),data=document.createElement('pre');
+      label.textContent='Измервания';data.textContent=JSON.stringify(r.details,null,2);details.append(label,data);
+      row.append(badge,desc,details);target.append(row);
+    }
+    summary.textContent=pass+' от '+report.length+' преминали · '+(report.length-pass)+' неуспешни';
+  }catch(e){summary.textContent='Тестовете не стартираха: '+e.message;}finally{button.disabled=false;}
+};
+</script></body></html>
