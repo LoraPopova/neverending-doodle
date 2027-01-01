@@ -149,6 +149,67 @@ node qa/render32-node.mjs adaptive31.html  # expected failures with injected ove
 node qa/render32-node.mjs adaptive32.html
 ```
 
+## Spatial Memory 4.0 — experimental Creative Focus
+
+4.0 is a separate application page; 3.2 remains unchanged. It opens in Creative
+Focus by default, with the original Spatial Memory mode selectable in the same
+menu. The global allocator, rendering fix, and existing controls remain.
+
+Local pressure is estimated using four staggered grids of overlapping windows
+(each about 23% of the shorter canvas dimension). The same brush footprint as
+3.2 is used, but marginal costs and chronological priority are local to each
+window. The two most recent meaningful strokes per window define a focus;
+older contours with substantial actual footprint contact can be refreshed.
+No objects or bounding-box groups are inferred, and protection is not transitive.
+Protection lasts while the corresponding local seed is current (not by wall
+clock). It can temporarily exceed local pressure quotas. Whole strokes retain
+one uniform alpha, calculated from an area-weighted combination of local budgets.
+
+A contour must be logically visible (target alpha >= 0.12) when the interacting
+gesture starts to qualify for contact refresh. The eligibility is frozen during
+the gesture to avoid promoting hidden strokes merely because a new path touches
+them. After release only contacted peer IDs are kept. Consequently, the same
+geometry drawn from different starting visibility may receive different focus
+protection: this is a deliberate user-visibility tradeoff, not pure geometric
+determinism. Fixed drawing history and interaction state still give reversible,
+monotonic slider targets. All history is restored by 100%. Independent regions
+have no remote pressure in the reference checks; long strokes spanning several
+regions can still couple those regions because opacity is per whole stroke.
+
+Test results:
+- Existing Spatial Memory compatibility: 50/50 ([core](baseline-4.0.txt),
+  [spatial](spatial-4.0.txt), [territory](territory-4.0.txt)).
+- Existing graphics: 14/14 ([pixel tests](render-4.0.txt)).
+- Creative Focus: 18/18 ([local report](focus-4.0.txt)).
+  An old flower in a sparse area stays fully visible; in the portrait crowded
+  area 39/54 strokes remain visible at 36% (mean opacity 0.43). Drawing in a
+  remote empty region changes prior crowded-region opacity by 0. The eye
+  contours remain at 1.0 when shading from a visible starting state. An
+  already-erased contour stays invisible when new ink is drawn over it.
+- 300-stroke session: 1/1 ([stress report](focus-stress-4.0.txt)); all 301
+  strokes restored after rapid slider changes during active ink.
+
+Total: 83/83 checks (simulated input plus native rasterization). Local planning
+is still more expensive than the global allocator: in one Node stress run the
+first plan took 186ms, active frames max 6ms after deferring plan rebuilding, and
+pen-up 88ms. These are mock-frame wall-clock diagnostics, not iPad FPS.
+For histories over 120 strokes, the local geometry plan is rebuilt on pen-up
+rather than during active drawing if a previous plan exists; slider changes
+can use that cached plan while the pen moves. Immediate first-time planning or
+pen-up may still be noticeable on real hardware. Physical-device testing is
+required before promoting this experimental mode.
+
+```sh
+node qa/run.mjs adaptive40.html
+node qa/spatial30.mjs adaptive40.html
+node qa/territory31.mjs adaptive40.html
+node qa/render32-node.mjs adaptive40.html
+node qa/focus40.mjs adaptive40.html
+node qa/focus-stress.mjs adaptive40.html
+```
+
+[Browser Creative Focus QA](focus.html) runs the deterministic local suite.
+
 ## Stage 1 engine contract
 
 1. Measure the actual spatial footprint of a brush with a resolution-aware occupancy map;
