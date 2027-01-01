@@ -1,0 +1,10 @@
+PASS B01 Broad waves and ovals at 23% fade without a new pencil gesture; full restoration and repeatability {"total":27,"hiddenAt23":23,"hiddenAt65":8,"restored":true,"repeated":true,"newest":[1,1],"longWaves":[0,0,1,0]}
+PASS B02 Long screen-spanning gestures cannot block density; whole-stroke fallback leaves no cutouts {"gone":7,"mixed":0,"newest":[[1,1,1],[1,1,1]]}
+PASS B03 Reducing density starts a single fade wave, then works through budget sequentially {"firstAffected":[0,1,2,3,4,5,6],"groups":1,"finalHidden":26,"stable":true}
+PASS B04 Sparse drawing does not fade merely because time passes or slider changes if under budget {"visible":[1,1,1,1,1]}
+PASS B05 Density increase cancels queued automatic waves and reveals old drawing while keeping active ink {"duringHidden":0,"active":1,"afterHidden":0}
+PASS B06 Manual zone still erases only complete nearby gestures, Undo restores manual zone {"cross":[1,1,1],"short":[0,0],"restored":[1,1]}
+PASS B07 Returning to 100 and lowering again does not create contradictory visibility for a fixed history {"levels":[90,70,50,30,10,30,50,70,90,100],"hidden":[1,5,9,13,16,13,9,5,1,0],"monotonic":true,"repeated":true}
+PASS B08 Undo during a density adjustment removes only the newest gesture; Show all restores the previous art exactly {"differences":0,"visible":15}
+PASS B09 Rapid back-and-forth slider motion settles to the last setting without breaking the active path {"during":[1,1,1,1,1,1],"hiddenAt75":4,"restored":true}
+9/9 pass
