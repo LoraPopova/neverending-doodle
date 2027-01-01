@@ -1,0 +1,22 @@
+
+landscape — spatial checks
+PASS S01 Overlapping geometry uses the same spatial footprint {"visible":80,"expected":80}
+PASS S02 Thick ink takes more space than the same thin paths {"thin":12,"thick":6,"strokes":12}
+PASS S03 Rapid slider switches during active ink restore every stroke at 100% {"restored":31,"expected":31}
+PASS S04 Undo restores exact previous visibility at unchanged density {"maxAlphaDelta":0,"visibleBefore":9,"visibleAfter":9}
+PASS S05 Long continuous stroke is retained without the old 30,000-segment truncation {"points":35001,"expected":35001}
+PASS S06 Changing brush/color mid-stroke applies to the next stroke, not old geometry {"first":["#f0a6b5",3],"second":["#a4d6c3",12]}
+PASS S07 A pointer starting outside the drawing area produces no ink {"paths":0}
+PASS S08 Time mode and disabled fading do not delete the stroke history {"hidden":0,"restored":1,"off":1}
+
+portrait — spatial checks
+PASS S01 Overlapping geometry uses the same spatial footprint {"visible":80,"expected":80}
+PASS S02 Thick ink takes more space than the same thin paths {"thin":12,"thick":8,"strokes":12}
+PASS S03 Rapid slider switches during active ink restore every stroke at 100% {"restored":31,"expected":31}
+PASS S04 Undo restores exact previous visibility at unchanged density {"maxAlphaDelta":0,"visibleBefore":11,"visibleAfter":11}
+PASS S05 Long continuous stroke is retained without the old 30,000-segment truncation {"points":35001,"expected":35001}
+PASS S06 Changing brush/color mid-stroke applies to the next stroke, not old geometry {"first":["#f0a6b5",3],"second":["#a4d6c3",12]}
+PASS S07 A pointer starting outside the drawing area produces no ink {"paths":0}
+PASS S08 Time mode and disabled fading do not delete the stroke history {"hidden":0,"restored":1,"off":1}
+
+16/16 passed
