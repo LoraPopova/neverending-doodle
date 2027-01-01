@@ -1,0 +1,12 @@
+PASS W01 A region selects entire contained gestures, not holes in a long crossing stroke {"cross":[1,1,1],"short":[0,0,0,0]}
+PASS W02 Whole old strokes fade uniformly and return through density and Show all {"data":[[0,0,0],[0.5019607843137255,0.5019607843137255,0.5019607843137255],[1,1,1],[0.5019607843137255,0.5019607843137255,0.5019607843137255],[0,0,0]],"showAll":[1,1,1]}
+PASS W03 New gestures in the selected region survive; Undo reverses ink then region {"fresh":1,"old":0,"undoInk":0,"undoZone":1}
+PASS W04 Choosing a zone in empty space or cancelling does not erase unrelated art {"empty":1,"cancel":1}
+PASS W05 Automatic renewal frees one local cluster with whole strokes, retains remote and newest ink {"removed":[0,1,2,3,4,5],"partial":0,"groups":1,"cross":[1,1,1],"fresh":1,"idleDiff":0,"undoDiff":0}
+PASS W06 Sparse region does not spontaneously fade {"visible":[1,1,1,1,1,1,1,1]}
+PASS W07 Two densely packed regions are not opened simultaneously during one fade {"groups":[7,0,0,0]}
+PASS W08 Selecting a second zone and Undo keeps the first zone history independent {"hidden":[0,0],"undo":[0,1],"off":[1,1],"back":[0,1]}
+PASS W09 Smoothing strong vs zero: jitter suppression at both dense and widely spaced sampling [{"dx":3,"raw":6.94,"smooth":0.53,"exactRaw":true,"endpoint":0,"start":0},{"dx":14,"raw":6.725,"smooth":0.953,"exactRaw":true,"endpoint":0,"start":0}]
+PASS W10 Smoothing does not change completed art or alter a gesture when adjusted mid-stroke {"original":31,"newer":215}
+PASS W11 Strong smoothing is not a straightening operation on a large intentional curve {"mean":98.715,"min":98.533,"closed":0}
+11/11 pass
