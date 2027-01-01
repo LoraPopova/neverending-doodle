@@ -1,0 +1,2 @@
+PASS F10 300-stroke session, slider changes during active ink, and restoration {"restored":301,"expected":301,"minActive":1,"drawMs":889,"firstPlanMs":186,"cachedSliderMs":112,"activeWorstMs":6,"releaseMs":88}
+Wall-clock values are Node simulation diagnostics, not physical-device FPS or performance guarantees.
