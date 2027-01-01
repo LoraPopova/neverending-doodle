@@ -282,6 +282,42 @@ node qa/whole42-node.mjs adaptive42.html
 ```
 [Whole-stroke results](whole-4.2.txt) · [Regression results](regression-4.2.txt).
 
+## 4.3 — Space Budget (experimental)
+
+[Open 4.3](../adaptive43.html) · [Browser density QA](budget.html)
+
+4.2 failed the user's 23% density feedback on broad waves and ovals. It only
+created automatic zones on pen-up and could refuse all long strokes. 4.3 uses
+a separate coarse occupied-space grid (20–40 CSS-pixel tiles, tied to the
+short screen dimension; it measures the room around actual geometry, not
+colored pixels or stroke bounding rectangles). The slider selects a spatial
+budget, not a fraction of the stroke count. New auto groups are chosen on
+slider changes as well as pen-up; each group fades as a whole, one wave at a
+time. A stable prefix of groups is hidden at lower settings and restored on
+raising the setting. If no local group can release meaningful space, the
+oldest eligible complete gesture is the fallback. The two newest gestures
+remain protected even if that makes the requested budget unattainable.
+Auto planning is deferred during an active pen gesture (100% restores
+immediately); the next fade wave begins after the prior fade finishes.
+
+Reproduction with simulated 27 broad waves, ovals, and hatches:
+- 4.2 at 23%, after lowering the slider without drawing again: **0 hidden**.
+- 4.3 at 23%: **23 hidden**, 65%: 8 hidden, 100%: all restored; 100 -> 23
+  reproduced the identical visible set. This is a synthetic analogue, not
+  the exact input history of the user's screenshot.
+- W05 from 4.2 deliberately expected no further idle fading after one pen-up
+  and Undo to override a low density setting. It is superseded by B03 and B08
+  (sequential waves toward the new budget, Undo plus Show all). The other
+  ten 4.2 tests passed; the 83 older tests passed and the nine new tests
+  passed. See the regression report including W05's actual failure.
+
+```sh
+node qa/budget43-node.mjs adaptive43.html
+```
+
+[Density QA report](budget-4.3.txt) · [Regression results](regression-4.3.txt).
+Actual iPad drawing feel and perceived spatial density remain device QA.
+
 ## Stage 1 engine contract
 
 1. Measure the actual spatial footprint of a brush with a resolution-aware occupancy map;
