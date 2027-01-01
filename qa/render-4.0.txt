@@ -1,0 +1,20 @@
+
+adaptive40.html — native rasterization
+PASS R01 Spiral centerline is uniform at several fade levels [{"requested":0.75,"actual":0.749,"min":0.749,"max":0.749,"spread":0,"pass":true},{"requested":0.615,"actual":0.62,"min":0.62,"max":0.62,"spread":0,"pass":true},{"requested":0.25,"actual":0.247,"min":0.251,"max":0.251,"spread":0,"pass":true}]
+PASS R02 A single stroke crossing itself does not accumulate opacity {"target":0.498,"ordinary":0.502,"crossing":0.502}
+PASS R03 Separate strokes still overlap using normal source-over compositing {"alphaA":0.498,"alphaB":0.518,"expected":0.758,"cross":0.761}
+PASS R04 Decorative live ink preserves solid-stroke coverage on thin and thick paths [{"width":3,"alpha":0.91,"maxDelta":0.004,"pass":true},{"width":8,"alpha":0.91,"maxDelta":0.004,"pass":true}]
+PASS R05 Cropped layer preserves stroke geometry, edge pixels, and dot strokes {"testedOpaquePixels":34158,"bad":0,"unexpected":0,"maxDelta":0.002,"dotAlpha":0.6,"dotTarget":0.6}
+PASS R06 Undo/clear discard cached pixels and restoration rerenders correctly {"faded":0.6,"restored":1,"undone":0,"cleared":0}
+PASS R07 Growing active layer and completed cache render the same uniform stroke {"active":{"alpha":0.867,"min":0.867,"max":0.867},"completed":{"alpha":0.867,"min":0.867,"max":0.867}}
+7/7 pass
+
+adaptive40.html — deliberate join overdraw
+PASS R01 Spiral centerline is uniform at several fade levels [{"requested":0.75,"actual":0.749,"min":0.749,"max":0.749,"spread":0,"pass":true},{"requested":0.615,"actual":0.62,"min":0.62,"max":0.62,"spread":0,"pass":true},{"requested":0.25,"actual":0.247,"min":0.251,"max":0.251,"spread":0,"pass":true}]
+PASS R02 A single stroke crossing itself does not accumulate opacity {"target":0.498,"ordinary":0.502,"crossing":0.502}
+PASS R03 Separate strokes still overlap using normal source-over compositing {"alphaA":0.498,"alphaB":0.518,"expected":0.758,"cross":0.761}
+PASS R04 Decorative live ink preserves solid-stroke coverage on thin and thick paths [{"width":3,"alpha":0.91,"maxDelta":0.004,"pass":true},{"width":8,"alpha":0.91,"maxDelta":0.004,"pass":true}]
+PASS R05 Cropped layer preserves stroke geometry, edge pixels, and dot strokes {"testedOpaquePixels":34158,"bad":0,"unexpected":0,"maxDelta":0.002,"dotAlpha":0.6,"dotTarget":0.6}
+PASS R06 Undo/clear discard cached pixels and restoration rerenders correctly {"faded":0.6,"restored":1,"undone":0,"cleared":0}
+PASS R07 Growing active layer and completed cache render the same uniform stroke {"active":{"alpha":0.867,"min":0.867,"max":0.867},"completed":{"alpha":0.867,"min":0.867,"max":0.867}}
+7/7 pass
