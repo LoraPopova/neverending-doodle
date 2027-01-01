@@ -1,0 +1,12 @@
+
+iPad portrait — perceived territory
+PASS T01 A screenful of separated nested outlines responds at 33% {"strokes":51,"visible65":51,"mean65":1,"visible33":34,"mean33":0.66,"visible20":23,"restored":51,"maxRepeatDiff":0}
+PASS T02 Thin diagonal at 33% retains most of the already visible outlines {"before":34,"after":33,"diagonal":1}
+PASS T03 A few small loops on a largely empty screen stay fully visible at 33% {"visible":3,"fullyVisible":3,"strokes":3}
+
+landscape — perceived territory
+PASS T01 A screenful of separated nested outlines responds at 33% {"strokes":51,"visible65":51,"mean65":1,"visible33":33,"mean33":0.63,"visible20":22,"restored":51,"maxRepeatDiff":0}
+PASS T02 Thin diagonal at 33% retains most of the already visible outlines {"before":33,"after":30,"diagonal":1}
+PASS T03 A few small loops on a largely empty screen stay fully visible at 33% {"visible":3,"fullyVisible":3,"strokes":3}
+
+6/6 passed
