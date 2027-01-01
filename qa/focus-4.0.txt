@@ -1,0 +1,24 @@
+
+landscape — Creative Focus
+PASS F01 Old sparse-region flower survives while crowded-region strokes fade {"flower":[1,1],"crowdedVisible":35,"crowdedTotal":54,"crowdedMean":0.41}
+PASS F02 Drawing in a remote empty area leaves existing crowded-region visibility unchanged {"maxRemoteAlphaChange":0,"fresh":1}
+PASS F03 Shading near an older eye protects its contour and leaves room for local fading {"withoutFocus":[0,1],"before":[1,1],"contoursAfter":[1,1],"crowdMean":0.41,"shade":1,"inside":1}
+PASS F04 Crowded strokes do not all disappear when a thin diagonal is added {"before":48,"after":46,"diagonal":1}
+PASS F05 Local slider is monotonic and reversible on an unchanged drawing {"visible":[56,56,54,37,18,16,18,37,54,56,56],"means":[1,0.95,0.7,0.43,0.28,0.26,0.28,0.43,0.7,0.95,1],"violations":0,"repeated":0,"restored":56,"total":56}
+PASS F06 Slider moves during active drawing; completed geometry gives same settled state {"minActiveAlpha":1,"maxFinalDifference":0}
+PASS F07 Undo reconstructs the exact prior focus and visibility; idle does not age spatial ink {"undoDifference":0,"idleDifference":0}
+PASS F09 Drawing on a previously erased contour does not promote that invisible ink into focus {"oldBefore":0,"oldAfter":0,"fresh":1}
+PASS F08 Switching both spatial modes preserves history and threshold; 100% restores all {"switchDifference":0,"restored":56,"total":56}
+
+iPad portrait — Creative Focus
+PASS F01 Old sparse-region flower survives while crowded-region strokes fade {"flower":[1,1],"crowdedVisible":39,"crowdedTotal":54,"crowdedMean":0.43}
+PASS F02 Drawing in a remote empty area leaves existing crowded-region visibility unchanged {"maxRemoteAlphaChange":0,"fresh":1}
+PASS F03 Shading near an older eye protects its contour and leaves room for local fading {"withoutFocus":[0,0],"before":[1,1],"contoursAfter":[1,1],"crowdMean":0.4,"shade":1,"inside":1}
+PASS F04 Crowded strokes do not all disappear when a thin diagonal is added {"before":48,"after":44,"diagonal":1}
+PASS F05 Local slider is monotonic and reversible on an unchanged drawing {"visible":[56,56,56,41,19,10,19,41,56,56,56],"means":[1,0.97,0.83,0.45,0.21,0.15,0.21,0.45,0.83,0.97,1],"violations":0,"repeated":0,"restored":56,"total":56}
+PASS F06 Slider moves during active drawing; completed geometry gives same settled state {"minActiveAlpha":1,"maxFinalDifference":0}
+PASS F07 Undo reconstructs the exact prior focus and visibility; idle does not age spatial ink {"undoDifference":0,"idleDifference":0}
+PASS F09 Drawing on a previously erased contour does not promote that invisible ink into focus {"oldBefore":0,"oldAfter":0,"fresh":1}
+PASS F08 Switching both spatial modes preserves history and threshold; 100% restores all {"switchDifference":0,"restored":56,"total":56}
+
+18/18 passed
