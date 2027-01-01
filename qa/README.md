@@ -1,0 +1,86 @@
+# Neverending Doodle — QA Lab
+
+This is a reproducible baseline for 2.3 and an acceptance suite for the next drawing engine.
+It does **not** change the drawing application, its defaults, or any previous version.
+
+## Run
+
+From the repository root, with Node.js 18+ (no npm packages):
+
+```sh
+node qa/run.mjs adaptive23.html
+```
+
+A future version with the same inline-script/DOM/Canvas interface can be supplied as the argument.
+If the application architecture changes, adapt only the harness, not the acceptance criteria.
+The command returns exit code 1 if any test fails or errors. That is expected for 2.3.
+
+An optional browser-based report at `qa/index.html` loads the same suite from this repository.
+Serve the repository over HTTP (e.g. `python3 -m http.server 8000`) or use GitHub Pages.
+This report runs the simulation in the browser; it is **not** an end-to-end browser test.
+
+## What is actually tested
+
+The suite runs the original inline application script, dispatches DOM input/pointer callbacks,
+advances animation frames on a deterministic clock and captures the actual paths and opacity
+that the code passes to the Canvas 2D context. It does not read or alter the application's
+drawing state or target-alpha variables. Color, ordering, and stroke-level opacity are observed
+at the rendering boundary. The two test profiles use simulated 1024×768 and 768×1024
+tablet layouts; they are not physical-device tests. Decorative live-ink flicker is disabled.
+
+Baseline source: `adaptive23.html`, Git blob `017ce0c0622fb64d5b428b52b511b45a08a821bb`.
+Run output: [baseline-2.3.txt](baseline-2.3.txt).
+
+| ID | Acceptance criterion | 2.3 |
+|---|---|---|
+| D01 | Color and uninterrupted stroke geometry | PASS |
+| D02 | Sparse drawing remains even at 10% | PASS |
+| D03 | Dense drawing changes meaningfully between 90% and 20% | FAIL |
+| D04 | Monotonic, reversible slider on unchanged drawing; 100% restores all | PASS |
+| D05 | Oldest drawing fades before newest in a separated fixture | PASS |
+| D06 | A thin diagonal cannot erase nearly all previous drawing | FAIL |
+| D07 | Slider changes during one active stroke; final state matches same completed geometry | PASS |
+| D08 | Undo removes latest entire stroke, restore recovers older strokes | PASS |
+| D09 | Settled drawing does not change just because time passes | PASS |
+| D10 | Pointer motion across footer boundary stops the drawing | PASS |
+| D11 | Clear also removes hidden history | PASS |
+| D12 | Fade progresses gradually and settles | PASS |
+| D13 | Old/new strokes do not all fade together in separated fixture | PASS |
+| D14 | Slider changes during a long thin stroke do not wipe previous drawing | FAIL |
+
+**Result:** 11/14 pass in each profile (22/28 checks). D03: all 35 dense strokes visible at
+90%; 34 visible at 20% (mean opacity 0.92). D06: 48 visible circles before a 1px diagonal,
+0 afterward. D14: 48 before moving the slider during the diagonal, 0 during and after.
+D07 passing does not disprove the reported simultaneous-drawing bug; the geometry matters.
+
+The thresholds in D03 (mean opacity drops by >0.20) and D06/D14 (at least half the previously
+visible strokes survive the thin diagonal) are initial UX acceptance criteria, **not** a
+claim that the UI slider measures exact pixel coverage. Revisit these with real drawings
+before fixing the final density semantics. Opacity >0.1 counts as visible; >0.95 as opaque.
+
+## Stage 1 engine contract
+
+1. Measure the actual spatial footprint of a brush with a resolution-aware occupancy map;
+   do not allocate by a stroke's bounding rectangle.
+2. Keep the unmodified stroke history separate from visibility. Undo/clear act on history;
+   changing density only changes visibility. Raising density recovers eligible older strokes.
+3. Recompute visibility deterministically from the current drawing and slider. Active ink stays
+   visible. A density change must not mutate history or make an interrupted path discontinuous.
+4. Fade in/out by animating towards stable target opacity. Never repeatedly penalize the
+   same stroke merely because another animation frame ran.
+5. First pass the agreed baseline checks; only then add local creative focus and activity memory.
+
+## Still to verify
+
+- Real Safari/iPad pointer capture, Apple Pencil, two simultaneous touch inputs
+  (one drawing and one moving the slider), drag over footer vs. page scrolling,
+  safe-area layout, and rotation.
+- Perceived density in complex drawings, including filling an eye's nearby region with shading.
+  Local focus and semantic grouping are later experimental stages; do not silently implement them
+  as part of the baseline.
+- Long sessions and memory pressure: existing 30,000-segment history limit can discard old ink.
+  100% restore only works for retained history. Reload persistence and export are not covered.
+- Rendering smoothness, antialiasing and performance on hardware. The test clock and canvas mock
+  cannot establish actual FPS, browser layout, or GPU behavior.
+
+Do not mark 3.0 ready only because these simulated tests turn green; device QA remains required.
