@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neverending Doodle — Smart Strokes QA</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#101521;color:#f5eee1}
+body{max-width:850px;margin:auto;padding:20px}h1{font-size:clamp(23px,5vw,36px);font-weight:500;letter-spacing:-.03em}
+p{color:#c3c4cf}a{color:#e5c998}button,select{font:inherit;background:#253044;color:#f5eee1;border:1px solid #71809a;border-radius:8px;padding:8px 12px}
+button{color:#101521;background:#e5c998;border:none;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
+.result{border-bottom:1px solid #394251;padding:12px 0}.result strong{margin-right:8px}.PASS{color:#a4d6c3}.FAIL,.ERROR{color:#f0a6b5}details{margin-top:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#c3c4cf}
+</style>
+</head>
+<body>
+<a href="./">← QA Lab</a>
+<h1>Smart Strokes QA · дълги линии и участъци</h1>
+<p>Проверява една непрекъсната дълга линия: избледняване докато моливът е долу, малки спирали, сглобки, плътност, Undo и пълно възстановяване.</p>
+<div class="controls"><button id="run">Изпълни тестовете на 4.4</button></div>
+<p id="summary" role="status" aria-live="polite"></p><div id="results"></div>
+<script type="module">
+import {runHybridSuite} from './hybrid44-suite.mjs';
+const button=document.querySelector('#run'),summary=document.querySelector('#summary'),target=document.querySelector('#results');
+const canvasFactory=(w,h)=>{const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas};
+const letPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+button.onclick=async()=>{
+  button.disabled=true;target.replaceChildren();let pass=0,total=0;
+  try{
+    summary.textContent='Зареждам версията…';
+    const response=await fetch('../adaptive44.html',{cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const html=await response.text();
+    summary.textContent='Изпълнявам…';await letPaint();
+      for(const r of runHybridSuite(html,canvasFactory)){
+        total++;if(r.status==='PASS')pass++;
+        const row=document.createElement('div');row.className='result';
+        const badge=document.createElement('strong');badge.className=r.status;badge.textContent=r.status;
+        const desc=document.createElement('span');desc.textContent=r.id+' · '+r.title;
+        const details=document.createElement('details'),label=document.createElement('summary'),data=document.createElement('pre');
+        label.textContent='Измервания';data.textContent=JSON.stringify(r.details,null,2);details.append(label,data);
+        row.append(badge,desc,details);target.append(row);
+      }
+    summary.textContent=pass+' от '+total+' преминали · '+(total-pass)+' неуспешни';
+  }catch(e){summary.textContent='Тестовете не стартираха: '+e.message;}finally{button.disabled=false;}
+};
+</script>
+</body></html>
