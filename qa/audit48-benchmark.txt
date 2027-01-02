@@ -1,0 +1,2 @@
+adaptive47.html {"strokes":345,"medianUndoMs":35.3,"samples":[30.66,33.01,35.3,39.35,57.66],"indexErrors":0}
+adaptive48.html {"strokes":345,"medianUndoMs":0.88,"samples":[0.48,0.72,0.88,1.03,1.47],"indexErrors":0}
