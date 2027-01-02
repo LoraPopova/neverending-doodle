@@ -1,0 +1,10 @@
+PASS A01 A manually cleared zone no longer consumes the automatic space budget {"clear":0,"remote":[1,1,1,1,1],"hidden":15}
+PASS A02 Manual zone and density reversal are monotone, Undo and Show all restore exact pixels {"violations":0,"hidden":[16,15,15,15,15,0],"restore":0,"undo":0}
+PASS A03 Real pen takes priority over an overlapping touch without leaving a palm mark {"old":1,"palm":0,"pen":1,"afterUndo":0,"strokes":2}
+PASS A04 Captured pen clips at canvas boundary; nothing is drawn under the toolbar {"edge":1,"strokes":1,"canvasHeight":560}
+PASS A05 Pointercancel/lost pointer capture releases the mark and allows a new stroke {"strokes":2,"active":null}
+PASS A06 Full screen and rotation round trip preserve artwork and correct ownership {"zen":640,"dimensions":[512,560],"restored":0}
+PASS A07 Ownership and visual state remain correct after overlap, segmented gesture, Undo and new ink {"restored":0,"strokes":40,"union":15645,"sum":15645}
+PASS A08 Mode switching preserves separate time/density settings and no stale delayed fades {"density":34,"time":12,"off":18,"restored":18}
+PASS A09 Seeded 700-action stress: geometry, Undo, density, mode, zones, resizing and clear {"checks":35,"maxUnits":499,"restored":514,"empty":0}
+9/9 pass
