@@ -318,6 +318,42 @@ node qa/budget43-node.mjs adaptive43.html
 [Density QA report](budget-4.3.txt) · [Regression results](regression-4.3.txt).
 Actual iPad drawing feel and perceived spatial density remain device QA.
 
+## 4.4 — Smart Strokes (experimental)
+
+[Open 4.4](../adaptive44.html) · [Browser hybrid QA](hybrid.html)
+
+The user's single long serpentine exposed the limit of whole-gesture
+protection. The new default "Умни линии" mode gives broad long gestures
+arc-length memory units, without clipping any raster circles. The first
+split requires path length at least 90% of the short screen side and spatial
+extent at least 58%; subsequent units are approximately 42% of the short
+side. Compact spirals remain whole even if the path is very long. The
+automatic planner makes the oldest available segment of a split gesture
+eligible first; the newest two memory units are protected. New plans can
+run at segment boundaries and between completed fade waves while the pen
+is still down. The manual zone can choose a local section instead. The
+older "Цели линии" mode keeps newly drawn gestures whole; previously split
+gestures retain their memory units. Undo is always per original pen gesture.
+
+Adjacent equal-opacity units are rendered as one continuous stroke with a
+shared live-ink phase. Differently faded adjacent runs have butt joins and
+exposed ends remain round. Smoothing state is retained across unit boundaries.
+At 100% the segmentation is visually seamless; H02 did observe a small
+rasterization difference (16 alpha pixels above a 35-level difference out
+of 58,012 ink pixels) when comparing to a completely unsplit version, but
+all sampled centerlines stayed opaque. H03 restored the original 4.4 pixel
+image exactly after lowering density; H04 Undo preserved the prior pixels.
+H01 demonstrated fading during a single never-lifted stroke, while the
+end stayed fully visible; H05 showed a compact 10-turn spiral stayed whole.
+
+New tests: 11/11. Prior: 83/83 baseline, 9/9 4.3 density, 10/11 4.2 (W05
+intentionally superseded by the sequential budget behavior in 4.3, as above).
+Physical iPad Pencil behavior and prolonged session performance remain to verify.
+```sh
+node qa/hybrid44-node.mjs adaptive44.html
+```
+[Hybrid QA report](hybrid-4.4.txt) · [Regression results](regression-4.4.txt).
+
 ## Stage 1 engine contract
 
 1. Measure the actual spatial footprint of a brush with a resolution-aware occupancy map;
