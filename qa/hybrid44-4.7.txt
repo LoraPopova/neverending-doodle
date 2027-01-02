@@ -1,0 +1,12 @@
+PASS H01 One never-lifted serpentine frees its old end while preserving its active tail {"samples":[0,0,0,1,1,1,1,1],"hidden":3}
+PASS H02 At 100% artificial segments are rendered as one seamless path, matching whole-gesture mode {"meaningful":58012,"different":122,"large":16,"max":49,"minCenter":1}
+PASS H03 Lowering and raising density on just one long completed gesture restores identical geometry {"hidden31":14,"hidden70":0,"pixelDiff":0,"repeated":true}
+PASS H04 A long gesture Undo removes every segment in one action, not the earlier drawing {"diff":0,"prior":1,"removed":0}
+PASS H05 A physically compact spiral remains one gesture even with much accumulated path length {"min":1,"count":21}
+PASS H06 Manual local opening can remove a long gesture section without removing the far end, then Undo restores {"hidden":4,"remote":[1,1,1],"diff":0}
+PASS H07 Smoothing stays continuous through segmentation and retains the actual endpoint {"ink":44701,"diff":0,"end":1}
+PASS H08 Whole-lines mode still protects a single long gesture at low density {"v":[1,1,1,1,1]}
+PASS H09 A quick density increase during the continuous line reveals prior sections without breaking the active tail {"old":0,"restored":1,"tail":1}
+PASS H10 Live ink does not introduce bright dots at internal joints of one long gesture {"metrics":[{"min":0.98,"max":0.98,"spread":0},{"min":0.918,"max":0.918,"spread":0},{"min":0.867,"max":0.867,"spread":0},{"min":0.871,"max":0.871,"spread":0},{"min":0.925,"max":0.925,"spread":0}]}
+PASS H11 An in-progress fade has no hole or bright dot at the first shared boundary {"old":0.588,"next":1,"minimum":0.573,"maximum":1}
+11/11 pass
