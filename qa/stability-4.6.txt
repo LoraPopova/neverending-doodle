@@ -1,0 +1,7 @@
+PASS S01 Five-second fade reaches its final density promptly, then stays unchanged {"hiddenAfter11s":80,"hiddenAfter291s":80,"unchanged":true}
+PASS S02 Fade speed changes animation duration, not settled visibility {"hiddenFast":67,"hiddenSlow":67,"equal":true}
+PASS S03 Same drawing has same density regardless of whether it was drawn at 100% or with fading enabled {"hiddenDrawAllThenLower":61,"hiddenWhileDrawing":61,"equal":true}
+PASS S04 Rapid changes in density and fade time converge to final density without a delayed second wave {"after6s":64,"later":64,"reference":64}
+PASS S05 Long animation frame gaps use real elapsed time rather than queuing old fade waves {"afterFrameGap":80,"afterIdle":80}
+PASS S06 Raising density during a held short stroke restores older ink immediately {"before":87,"duringHeldPen":9,"newStroke":1}
+6/6 pass
