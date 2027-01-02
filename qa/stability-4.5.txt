@@ -1,0 +1,7 @@
+FAIL S01 Five-second fade reaches its final density promptly, then stays unchanged {"hiddenAfter11s":6,"hiddenAfter291s":80,"unchanged":false}
+FAIL S02 Fade speed changes animation duration, not settled visibility {"hiddenFast":10,"hiddenSlow":6,"equal":false}
+FAIL S03 Same drawing has same density regardless of whether it was drawn at 100% or with fading enabled {"hiddenDrawAllThenLower":47,"hiddenWhileDrawing":64,"equal":false}
+FAIL S04 Rapid changes in density and fade time converge to final density without a delayed second wave {"after6s":9,"later":64,"reference":9}
+FAIL S05 Long animation frame gaps use real elapsed time rather than queuing old fade waves {"afterFrameGap":0,"afterIdle":80}
+FAIL S06 Raising density during a held short stroke restores older ink immediately {"before":87,"duringHeldPen":87,"newStroke":1}
+0/6 pass
