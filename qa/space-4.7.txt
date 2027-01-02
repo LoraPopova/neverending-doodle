@@ -1,0 +1,5 @@
+PASS P01 Spacious large outlines at iPad portrait size stay fully visible at 71% and 83% {"d83":0,"d71":0,"d25":94654,"restore":0}
+PASS P02 A genuinely filled hatch pattern still frees space at 71%, restores fully at 100% {"diff":184408,"restored":0}
+PASS P03 A few repeated small shapes in one area do not suddenly consume the whole canvas {"diff":0}
+PASS P04 Long-session low/high changes restore exact pixels and retain the newest tail {"low":29925,"restored":0}
+4/4 pass
