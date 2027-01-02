@@ -1,0 +1,7 @@
+PASS R01 Old sparse strokes fade before a younger dense cluster, including during fade {"first":[0.84,0.84,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"final":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1]}
+PASS R02 Four newest independent gestures survive even when they exceed density budget {"v":[0,0,0,0,0,1,1,1,1]}
+PASS R03 Lowering and raising density repeatedly respects chronological order and restores artwork {"hidden":[0,2,14,2,0,0,14],"levels":[60,30,10,30,60,100,10],"ordered":[true,true,true,true,true,true,true],"newest":[[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,1]]}
+PASS R04 Newest end of a long line remains visible as subsequent small marks are added {"before":[0,1],"after":[1,1,1,1]}
+PASS R05 Undo restores protection to the new last four gestures under low density {"v":[0,0,0,1,1,1,1,0,0]}
+PASS R06 Explicit manual zone may still remove a recent mark, and Undo restores it {"removed":0,"restored":1}
+6/6 pass
